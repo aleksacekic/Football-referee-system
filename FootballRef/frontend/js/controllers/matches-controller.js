@@ -20,7 +20,7 @@ import { refreshLeagues } from "./leagues-controller.js";
 let calendarInstance = null;
 let selectedDate = getTodayIsoDate(); // dan izabran u kalendaru (panel desno)
 
-const currentUserId = () => getCurrentUser().userId;
+const currentUserId = () => getCurrentUser().id;
 
 function highlightSelectedDay(dateStr) {
   document

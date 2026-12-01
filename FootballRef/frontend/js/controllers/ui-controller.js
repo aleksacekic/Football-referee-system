@@ -20,11 +20,15 @@ export function initHeader() {
   }
 }
 
-// Logout: brise sesiju i vraca na login stranicu.
+// Logout: server brise kolacic prijave i vraca na login stranicu.
 export function initLogout(selector = "#logoutLink") {
-  document.querySelector(selector)?.addEventListener("click", (e) => {
+  document.querySelector(selector)?.addEventListener("click", async (e) => {
     e.preventDefault();
-    logout();
-    location.replace("/");
+    try {
+      await logout();
+      location.replace("/");
+    } catch {
+      alert("Logout failed: the server is not available.");
+    }
   });
 }

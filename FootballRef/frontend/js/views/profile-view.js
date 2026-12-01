@@ -13,6 +13,6 @@ export function renderProfile(profile) {
 
   // Planirana neaktivnost postoji samo za sudije. Iskljucen fieldset ne ulazi u podatke forme.
   const inactivity = document.getElementById("inactivitySection");
-  inactivity.hidden = profile.role !== "referee";
+  inactivity.hidden = profile.role !== "REFEREE";
   inactivity.disabled = inactivity.hidden;
 }

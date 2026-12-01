@@ -1,63 +1,42 @@
 import { loadTable, saveTable } from "./storage.js";
 
-// Korisnici sistema. Email mora biti jedinstven — po njemu se (za sada lazno) prijavljuje.
-// Uloge: referee | club-representative | super-admin
+// Lazni profili dok profil ne predje na server. Prijava vec ide preko servera,
+// pa id-jevi i uloge moraju biti isti kao u bazi (DevSeeder.cs).
 const seed = [
-  {
-    id: 1,
-    firstName: "Aleksa",
-    lastName: "Cekić",
-    email: "aleksa@club.com",
-    phone: "+38164111222",
-    role: "club-representative",
-    teamId: 1,
-    photo: null, // slika jos ne postoji u assets/
-  },
+  { id: 1, firstName: "Admin", lastName: "System", email: "admin@system.com", phone: null, role: "ADMIN", photo: null },
   {
     id: 2,
     firstName: "Marko",
     lastName: "Marković",
     email: "marko.ref@fss.rs",
     phone: "+38163123456",
-    role: "referee",
-
-    // referee availability
-    inactivityFrom: "2025-03-10",
-    inactivityTo: "2025-03-20",
-    inactivityReason: "Injury",
-    photo: null, // slika jos ne postoji u assets/
+    role: "REFEREE",
+    inactivityFrom: null,
+    inactivityTo: null,
+    inactivityReason: null,
+    photo: null,
   },
   {
     id: 3,
-    firstName: "Admin",
-    lastName: "System",
-    email: "admin@system.com",
-    phone: null,
-    role: "super-admin",
-    photo: null,
-  },
-  // id 4 je bio duplikat korisnika 1 (isti email) — obrisan
-  {
-    id: 5,
     firstName: "Babo",
-    lastName: "Bajkovic",
+    lastName: "Bajković",
     email: "marko.ref111@fss.rs",
     phone: "+38167777777",
-    role: "referee",
-
-    // referee availability
-    inactivityFrom: "2025-03-10",
-    inactivityTo: "2025-03-20",
-    inactivityReason: "State briga",
-    photo: null, // slika jos ne postoji u assets/
+    role: "REFEREE",
+    inactivityFrom: null,
+    inactivityTo: null,
+    inactivityReason: null,
+    photo: null,
   },
+  { id: 4, firstName: "Dragan", lastName: "Delegatović", email: "delegat@fss.rs", phone: null, role: "DELEGATE", photo: null },
   {
-    id: 6,
-    firstName: "Admin1",
-    lastName: "System1",
-    email: "admin1@system.com",
-    phone: null,
-    role: "super-admin",
+    id: 5,
+    firstName: "Aleksa",
+    lastName: "Cekić",
+    email: "aleksa@club.com",
+    phone: "+38164111222",
+    role: "CLUB_REPRESENTATIVE",
+    teamId: 1,
     photo: null,
   },
 ];

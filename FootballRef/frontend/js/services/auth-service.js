@@ -1,88 +1,64 @@
-import { users } from "../api/domain/users.js";
+import { apiFetch } from "../api/api-client.js";
 
-// Fake sesija — zamenice se pravim loginom (JWT / cookie) kad backend proradi.
-// Cuva se u sessionStorage: prezivi osvezavanje stranice, brise se zatvaranjem taba.
-const SESSION_KEY = "footballref.session";
+// Sesiju cuva server u HttpOnly kolacicu. Ovde je samo odgovor na pitanje "ko sam ja".
+// Dozvole ispod samo sakrivaju dugmad; pravu proveru radi server.
 
 // Gde korisnik ide posle prijave, prema ulozi naloga.
 const HOME_PAGE_BY_ROLE = {
-  referee: "/dashboard.html",
-  "super-admin": "/dashboard.html",
-  "club-representative": "/club-representative.html",
+  REFEREE: "/dashboard.html",
+  DELEGATE: "/dashboard.html",
+  ADMIN: "/dashboard.html",
+  CLUB_REPRESENTATIVE: "/club-representative.html",
 };
 
-function readSession() {
-  try {
-    return JSON.parse(sessionStorage.getItem(SESSION_KEY));
-  } catch {
-    return null;
-  }
-}
+let currentUser = null; // { id, email, firstName, lastName, role } ili null
 
-function writeSession(session) {
+// Pita server ko je prijavljen. null = niko. Baca ApiError ako server nije dostupan.
+export async function loadSession() {
   try {
-    if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    else sessionStorage.removeItem(SESSION_KEY);
-  } catch {
-    // sessionStorage nije dostupan (npr. privatni prozor) — sesija vazi do osvezavanja
+    currentUser = await apiFetch("/auth/me");
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    currentUser = null;
   }
+  return currentUser;
 }
-
-let currentSession = readSession(); // { userId, role } ili null
 
 export function getCurrentUser() {
-  return currentSession;
+  return currentUser;
 }
 
-export function isLoggedIn() {
-  return currentSession !== null;
+export function getHomePage() {
+  return HOME_PAGE_BY_ROLE[currentUser?.role] ?? "/";
 }
 
-export function getHomePage(role = currentSession?.role) {
-  return HOME_PAGE_BY_ROLE[role] ?? "/";
+// Baca ApiError (401 = pogresan email ili lozinka).
+export async function login(email, password) {
+  currentUser = await apiFetch("/auth/login", { method: "POST", body: { email, password } });
 }
 
-// Fake prijava: korisnik se trazi po email-u iz users.js, lozinka se jos NE proverava.
-// Vraca korisnika ili null ako email ne postoji.
-export function login(email) {
-  const normalized = email.trim().toLowerCase();
-  const user = users.find((u) => u.email.toLowerCase() === normalized);
-  if (!user) return null;
-
-  currentSession = { userId: user.id, role: user.role };
-  writeSession(currentSession);
-  return user;
-}
-
-export function logout() {
-  currentSession = null;
-  writeSession(null);
+export async function logout() {
+  await apiFetch("/auth/logout", { method: "POST" });
+  currentUser = null;
 }
 
 // Stranice koje traze prijavu ovo pozivaju prve. Ako korisnik nije prijavljen
-// (ili nema odgovarajucu ulogu), salje ga na login i vraca false.
-export function requireLogin(allowedRoles = null) {
-  const allowed = isLoggedIn() && (!allowedRoles || allowedRoles.includes(currentSession.role));
+// (ili nema odgovarajucu ulogu, ili server ne radi), salje ga na login i vraca false.
+export async function requireLogin(allowedRoles = null) {
+  const user = await loadSession().catch(() => null);
+  const allowed = user !== null && (!allowedRoles || allowedRoles.includes(user.role));
   if (!allowed) location.replace("/");
   return allowed;
 }
 
-// Koristi ovo rucno u konzoli dok testiras razlicite uloge:
-// import { setCurrentUser } from "/js/services/auth-service.js"
-export function setCurrentUser(userId, role) {
-  currentSession = { userId, role };
-  writeSession(currentSession);
-}
-
 function getAssignmentForMatch(matchDetails) {
-  if (!currentSession) return null;
-  const { userId } = currentSession;
-  return matchDetails.officialsRaw.find((o) => o.userId === userId) || null;
+  if (!currentUser) return null;
+  return matchDetails.officialsRaw.find((o) => o.userId === currentUser.id) || null;
 }
 
 export function canEditMatch(matchDetails) {
-  if (!currentSession) return false;
-  if (currentSession.role === "super-admin") return true;
+  if (!currentUser) return false;
+  if (currentUser.role === "ADMIN") return true;
   if (matchDetails.status === "PLAYED") return false;
 
   const assignment = getAssignmentForMatch(matchDetails);

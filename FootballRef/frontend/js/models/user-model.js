@@ -3,8 +3,8 @@ import { getCurrentUser } from "../services/auth-service.js";
 
 // Profil trenutno ulogovanog korisnika (ime, email, slika...).
 export function loadCurrentUserProfile() {
-  const { userId } = getCurrentUser();
-  return users.find((u) => u.id === userId) ?? null;
+  const { id } = getCurrentUser();
+  return users.find((u) => u.id === id) ?? null;
 }
 
 // Vraca { polje: poruka } za neispravna polja; prazan objekat = sve je u redu.

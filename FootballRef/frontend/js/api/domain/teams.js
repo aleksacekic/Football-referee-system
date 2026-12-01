@@ -4,7 +4,7 @@ export const teams = [
     name: "FK Radnički Nis",
     short: "RDN",
     leagueId: 1,
-    representativeUserId: 1,
+    representativeUserId: 5,
     logo: "/assets/images/team-1.jpg",
   },
 

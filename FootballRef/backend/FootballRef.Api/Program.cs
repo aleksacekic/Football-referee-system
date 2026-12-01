@@ -1,9 +1,15 @@
+using System.Text.Json.Serialization;
+using FootballRef.Api.Auth;
 using FootballRef.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(
+        new JsonStringEnumConverter(new UpperSnakeNamingPolicy(), allowIntegerValues: false)));
+builder.Services.AddAppAuth(builder.Environment);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
@@ -33,16 +39,24 @@ if (args.Contains("--seed"))
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
+}
+else
+{
+    app.UseHttpsRedirection(); // u razvoju Vite prosledjuje /api preko http
 }
 
-app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+app.MapControllers();
 
 // Provera da API radi i da moze da se poveze sa bazom
 app.MapGet("/health", async (AppDbContext db) =>
     await db.Database.CanConnectAsync()
         ? Results.Ok(new { database = "ok" })
-        : Results.Json(new { database = "unavailable" }, statusCode: 503));
+        : Results.Json(new { database = "unavailable" }, statusCode: 503)).AllowAnonymous();
 
 app.Run();
 return 0;

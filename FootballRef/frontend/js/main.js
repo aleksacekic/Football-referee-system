@@ -4,8 +4,8 @@ import { initLeagues } from "./controllers/leagues-controller.js";
 import { initHeader, initLogout } from "./controllers/ui-controller.js";
 import { requireLogin } from "./services/auth-service.js";
 
-// Dashboard je za sudije (i admina). Bez prijave -> nazad na login.
-if (requireLogin(["referee", "super-admin"])) {
+// Dashboard je za sudije, delegate i admina. Bez prijave -> nazad na login.
+if (await requireLogin(["REFEREE", "DELEGATE", "ADMIN"])) {
   initHeader();
   initLogout();
   initBottomNav();

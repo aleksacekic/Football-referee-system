@@ -15,8 +15,8 @@ const seed = [
     round: 12,
     officials: [
       { userId: 2, role: "REFEREE" },
-      { userId: 5, role: "ASSISTANT_1" },
-      { userId: 1, role: "DELEGATE" },
+      { userId: 3, role: "ASSISTANT_1" },
+      { userId: 4, role: "DELEGATE" },
     ],
     status: "SCHEDULED",
     mupDocument: null,
@@ -32,8 +32,8 @@ const seed = [
     round: 13,
     officials: [
       { userId: 2, role: "REFEREE" },
-      { userId: 5, role: "ASSISTANT_1" },
-      { userId: 1, role: "DELEGATE" },
+      { userId: 3, role: "ASSISTANT_1" },
+      { userId: 4, role: "DELEGATE" },
     ],
     status: "SCHEDULED",
     mupDocument: null,
@@ -49,7 +49,7 @@ const seed = [
     round: 14,
     officials: [
       { userId: 2, role: "REFEREE" },
-      { userId: 1, role: "DELEGATE" },
+      { userId: 4, role: "DELEGATE" },
     ],
     status: "SCHEDULED",
     mupDocument: null,
@@ -67,8 +67,8 @@ const seed = [
     round: 9,
     officials: [
       { userId: 2, role: "REFEREE" },
-      { userId: 5, role: "ASSISTANT_1" },
-      { userId: 1, role: "DELEGATE" },
+      { userId: 3, role: "ASSISTANT_1" },
+      { userId: 4, role: "DELEGATE" },
     ],
     status: "PLAYED",
     mupDocument: null,
@@ -84,8 +84,8 @@ const seed = [
     round: 10,
     officials: [
       { userId: 2, role: "REFEREE" },
-      { userId: 5, role: "ASSISTANT_1" },
-      { userId: 1, role: "DELEGATE" },
+      { userId: 3, role: "ASSISTANT_1" },
+      { userId: 4, role: "DELEGATE" },
     ],
     status: "PLAYED",
     mupDocument: null,
@@ -101,7 +101,7 @@ const seed = [
     round: 11,
     officials: [
       { userId: 2, role: "REFEREE" },
-      { userId: 1, role: "DELEGATE" },
+      { userId: 4, role: "DELEGATE" },
     ],
     status: "PLAYED",
     mupDocument: null,
