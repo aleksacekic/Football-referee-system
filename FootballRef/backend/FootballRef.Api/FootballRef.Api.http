@@ -1,6 +1,6 @@
 @FootballRef.Api_HostAddress = http://localhost:5015
 
-GET {{FootballRef.Api_HostAddress}}/weatherforecast/
+GET {{FootballRef.Api_HostAddress}}/health
 Accept: application/json
 
 ###
