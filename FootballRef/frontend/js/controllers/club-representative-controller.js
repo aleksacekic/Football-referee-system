@@ -1,5 +1,4 @@
-import { loadClubDashboard, createMatch, getNextRound } from "../models/club-representative-model.js";
-import { loadRecentMatchesForTeam } from "../models/leagues-model.js";
+import { loadClubDashboard, loadRecentMatches, createMatch, getNextRound } from "../models/club-representative-model.js";
 import {
   renderClubData,
   renderClubForm,
@@ -49,6 +48,6 @@ export function initClubRepresentative() {
     const row = e.target.closest(".team-table");
     if (!row) return;
     const team = readTeamRow(row);
-    showTeamModal(team, loadRecentMatchesForTeam(team.teamId));
+    showTeamModal(team, loadRecentMatches(team.teamId));
   });
 }

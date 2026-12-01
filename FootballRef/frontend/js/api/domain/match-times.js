@@ -1,10 +1,8 @@
-import { loadTable, saveTable } from "./storage.js";
-
 // Faze meca (poluvremena).
 // homeGoals / awayGoals = golovi postignuti U TOM POLUVREMENU (ne zbirno stanje).
 // Konacan rezultat = zbir svih faza (vidi computeFinalScore u match-score.js).
 // Primer: 1. pol. 1:0, 2. pol. 1:1  ->  konacno 2:1.
-const seed = [
+const matchTimes = [
   // Mec 4: Radnicki - Dubocica 2:1
   {
     id: 1,
@@ -72,35 +70,6 @@ const seed = [
   },
 ];
 
-export const matchTimes = loadTable("match-times", seed);
-
-let nextId = matchTimes.length ? Math.max(...matchTimes.map((t) => t.id)) + 1 : 1;
-
 export function getTimesForMatch(matchId) {
   return matchTimes.filter((t) => t.matchId === matchId);
-}
-
-// Pocetak faze — kraj i golovi se upisuju kasnije, preko endMatchPhase.
-export function startMatchPhase(matchId, phase, start) {
-  const time = {
-    id: nextId++,
-    matchId,
-    phase,
-    start,
-    end: null,
-    extraMinutes: 0,
-    homeGoals: 0,
-    awayGoals: 0,
-  };
-  matchTimes.push(time);
-  saveTable("match-times", matchTimes);
-  return time;
-}
-
-export function endMatchPhase(matchId, phase, { end, extraMinutes, homeGoals, awayGoals }) {
-  const time = matchTimes.find((t) => t.matchId === matchId && t.phase === phase);
-  if (!time) return null;
-  Object.assign(time, { end, extraMinutes, homeGoals, awayGoals });
-  saveTable("match-times", matchTimes);
-  return time;
 }

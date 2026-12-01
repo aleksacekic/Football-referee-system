@@ -1,6 +1,5 @@
 import { el, createGameStepButton, applyPlayerState } from "./common-view.js";
 import { openMatchActionForm } from "./match-action-form.js";
-import { canEditMatch } from "../services/auth-service.js";
 
 function buildResultBlock(matchDetails) {
   const result = el("div", { className: "result" });
@@ -131,8 +130,8 @@ function refreshMemberCards(root, details) {
 }
 
 // callbacks:
-//   onActionAdded(eventPayload) -> vraca osvezene detalje meca
-//   onGameStep(matchId)         -> START GAME / END 1st HALF / ... / LOCK
+//   onActionAdded(event) -> Promise sa osvezenim detaljima meca
+//   onGameStep(matchId, step) -> Promise; START GAME / END 1st HALF / ... / LOCK
 export function showMatchDetailsModal(matchDetails, { onActionAdded, onGameStep } = {}) {
   const overlay = el("div", { className: "modal-overlay" });
   const modal = el("div", {
@@ -168,7 +167,7 @@ export function showMatchDetailsModal(matchDetails, { onActionAdded, onGameStep 
   (matchDetails.officials || []).forEach((o) => refBox.appendChild(el("span", { text: o })));
   modal.appendChild(refBox);
 
-  const editable = canEditMatch(matchDetails);
+  const editable = matchDetails.canEdit;
 
   // TABOVI HOME / AWAY
   const tabsWrap = el("div", { className: "match-tabs" });
@@ -192,12 +191,10 @@ export function showMatchDetailsModal(matchDetails, { onActionAdded, onGameStep 
   let current = matchDetails;
 
   function handleMemberClick(memberId) {
-    openMatchActionForm(current, memberId, (eventPayload) => {
-      const updated = onActionAdded(eventPayload);
-      if (!updated) return;
-      current = updated;
-      refreshMemberCards(modal, updated);
-      scoreEl.textContent = updated.teams.score;
+    openMatchActionForm(current, memberId, async (event) => {
+      current = await onActionAdded(event);
+      refreshMemberCards(modal, current);
+      scoreEl.textContent = current.teams.score;
     });
   }
 
@@ -224,9 +221,9 @@ export function showMatchDetailsModal(matchDetails, { onActionAdded, onGameStep 
   // Dugme za sledeci korak meca — isto kao u tabu "My scheduled matches".
   // Posle klika modal se zatvara, a controller osvezava sve prikaze.
   if (onGameStep) {
-    const stepBtn = createGameStepButton(matchDetails, (matchId) => {
+    const stepBtn = createGameStepButton(matchDetails, async (matchId, step) => {
+      await onGameStep(matchId, step);
       overlay.remove();
-      onGameStep(matchId);
     });
     if (stepBtn) modal.appendChild(stepBtn);
   }

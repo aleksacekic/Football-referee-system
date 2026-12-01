@@ -5,22 +5,16 @@ import {
   renderScheduledMatches,
   initMatchClickHandler,
 } from "../views/matches-view.js";
+import { showPageError, hidePageError } from "../views/common-view.js";
 import { showMatchDetailsModal } from "../views/match-details-view.js";
 import { openMatchActionForm } from "../views/match-action-form.js";
-import {
-  loadMatches,
-  loadMatchesForDate,
-  loadMatchDetails,
-  submitMatchEvent,
-  advanceGameStep,
-} from "../models/matches-model.js";
-import { getCurrentUser, canEditMatch } from "../services/auth-service.js";
+import { loadMatches, loadMatchDetails, submitMatchEvent, runGameStep } from "../models/matches-model.js";
+import { todayIso } from "../models/dates.js";
 import { refreshLeagues } from "./leagues-controller.js";
 
 let calendarInstance = null;
-let selectedDate = getTodayIsoDate(); // dan izabran u kalendaru (panel desno)
-
-const currentUserId = () => getCurrentUser().id;
+let selectedDate = todayIso(); // dan izabran u kalendaru (panel desno)
+let matches = []; // poslednje ucitani mecevi
 
 function highlightSelectedDay(dateStr) {
   document
@@ -33,15 +27,7 @@ function highlightSelectedDay(dateStr) {
   }
 }
 
-function getTodayIsoDate() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function toCalendarEvents(matches) {
+function toCalendarEvents() {
   return matches.map((m) => ({
     id: String(m.id),
     title: `${m.teams.home.name} - ${m.teams.away.name}`,
@@ -50,63 +36,72 @@ function toCalendarEvents(matches) {
   }));
 }
 
-async function renderDashboardPanel() {
-  const matchesOnDate = await loadMatchesForDate(currentUserId(), selectedDate);
-  renderMatchesOnDashboard(matchesOnDate, "#matches-panel");
+function renderDashboardPanel() {
+  renderMatchesOnDashboard(
+    matches.filter((m) => m.date === selectedDate),
+    "#matches-panel"
+  );
 }
 
-// Posle svake promene (dogadjaj na mecu, korak meca) sve prikaze crtamo
-// ponovo iz podataka — kalendar, panel, oba taba i tabelu lige.
-async function refreshAllViews() {
-  const matches = await loadMatches(currentUserId());
-
+async function loadAndRenderMatches() {
+  matches = await loadMatches();
   renderPastMatches(matches);
   renderScheduledMatches(matches, { onGameStep: handleGameStep });
-  await renderDashboardPanel();
+  renderDashboardPanel();
 
   if (calendarInstance) {
     calendarInstance.removeAllEvents();
-    calendarInstance.addEventSource(toCalendarEvents(matches));
+    calendarInstance.addEventSource(toCalendarEvents());
   }
+}
 
-  await refreshLeagues();
+// Posle svake promene (dogadjaj na mecu, korak meca) sve prikaze crtamo ponovo
+// sa servera — kalendar, panel, oba taba i tabelu lige. Greske prikazuje sama:
+// promena je tada vec upisana, pa ne sme da izgleda kao da nije uspela.
+async function refreshAllViews() {
+  try {
+    await Promise.all([loadAndRenderMatches(), refreshLeagues()]);
+    hidePageError();
+  } catch (error) {
+    showPageError(error.message);
+  }
 }
 
 // START GAME / END 1st HALF / START 2nd HALF / END GAME / LOCK
-function handleGameStep(matchId) {
-  advanceGameStep(matchId);
-  refreshAllViews();
+async function handleGameStep(matchId, step) {
+  await runGameStep(matchId, step);
+  await refreshAllViews();
 }
 
-function openMatchModal(matchId) {
-  const details = loadMatchDetails(matchId);
-  if (!details) return;
+async function addEvent(matchId, event) {
+  const updated = await submitMatchEvent(matchId, event);
+  await refreshAllViews();
+  return updated;
+}
 
-  showMatchDetailsModal(details, {
-    onActionAdded: (eventPayload) => {
-      const updated = submitMatchEvent(eventPayload);
-      refreshAllViews();
-      return updated;
-    },
-    onGameStep: handleGameStep,
-  });
+async function openMatchModal(matchId) {
+  try {
+    const details = await loadMatchDetails(matchId);
+    showMatchDetailsModal(details, {
+      onActionAdded: (event) => addEvent(details.id, event),
+      onGameStep: handleGameStep,
+    });
+  } catch (error) {
+    showPageError(error.message);
+  }
 }
 
 export async function initMatches() {
-  const matches = await loadMatches(currentUserId());
-
-  renderPastMatches(matches);
-  renderScheduledMatches(matches, { onGameStep: handleGameStep });
-  await renderDashboardPanel();
+  await loadAndRenderMatches();
 
   initMatchClickHandler("#matches-panel", openMatchModal);
 
   calendarInstance = initCalendar("#calendar", {
-    initialEvents: toCalendarEvents(matches),
-    async onDateClick(info) {
+    initialEvents: toCalendarEvents(),
+    onDateClick(info) {
       selectedDate = info.dateStr;
       highlightSelectedDay(selectedDate);
-      await renderDashboardPanel();
+      renderDashboardPanel();
     },
     onEventClick(event) {
       openMatchModal(event.extendedProps.matchId);
@@ -128,17 +123,15 @@ export async function initMatches() {
 // pa bi se otvarale dve forme jedna preko druge.
 const MATCH_TAB_ROOTS = [".scheduled-matches-root", ".past-matches-root"];
 
-// Ista forma kao u modalu; dogadjaj ide u podatke, pa se svi prikazi osveze.
-// Da li sme da se menja odlucuje auth-service na osnovu podataka o mecu
-// (status + uloga korisnika), a ne tekst sa stranice.
-function handleMemberClick(matchId, memberId) {
-  const details = loadMatchDetails(matchId);
-  if (!details || !canEditMatch(details)) return;
-
-  openMatchActionForm(details, memberId, (eventPayload) => {
-    submitMatchEvent(eventPayload);
-    refreshAllViews();
-  });
+// Ista forma kao u modalu. Da li mec sme da se menja odlucuje server (canEdit).
+async function handleMemberClick(matchId, memberId) {
+  if (!matches.find((m) => m.id === matchId)?.canEdit) return;
+  try {
+    const details = await loadMatchDetails(matchId); // najsvezije: ko je sada na terenu
+    openMatchActionForm(details, memberId, (event) => addEvent(matchId, event));
+  } catch (error) {
+    showPageError(error.message);
+  }
 }
 
 export function initMatchTabActions(rootSelectors = MATCH_TAB_ROOTS) {

@@ -1,7 +1,7 @@
 import { matches } from "../domain/matches.js";
 import { teams } from "../domain/teams.js";
 import { leagues } from "../domain/leagues.js";
-import { matchTimes } from "../domain/match-times.js";
+import { getTimesForMatch } from "../domain/match-times.js";
 import { computeFinalScore } from "./match-score.js";
 
 function createEmptyStats(team) {
@@ -56,7 +56,7 @@ export function buildLeagueStandings() {
     matches
       .filter((m) => m.leagueId === league.id && m.status === "PLAYED")
       .forEach((match) => {
-        const score = computeFinalScore(matchTimes.filter((t) => t.matchId === match.id));
+        const score = computeFinalScore(getTimesForMatch(match.id));
         if (score.home === null) return; // odigran, ali bez upisanih poluvremena
 
         const home = table.find((t) => t.teamId === match.homeTeamId);

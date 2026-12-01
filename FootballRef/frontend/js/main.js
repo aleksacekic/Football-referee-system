@@ -1,4 +1,4 @@
-import { initBottomNav } from "./views/common-view.js";
+import { initBottomNav, showPageError } from "./views/common-view.js";
 import { initMatches, initMatchTabActions } from "./controllers/matches-controller.js";
 import { initLeagues } from "./controllers/leagues-controller.js";
 import { initHeader, initLogout } from "./controllers/ui-controller.js";
@@ -9,8 +9,11 @@ if (await requireLogin(["REFEREE", "DELEGATE", "ADMIN"])) {
   initHeader();
   initLogout();
   initBottomNav();
-
-  initMatches();
   initMatchTabActions();
-  initLeagues();
+
+  try {
+    await Promise.all([initMatches(), initLeagues()]);
+  } catch (error) {
+    showPageError(error.message);
+  }
 }

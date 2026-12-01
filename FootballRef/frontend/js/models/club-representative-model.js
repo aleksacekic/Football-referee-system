@@ -87,3 +87,7 @@ export function createMatch(data, file) {
   });
   return { match, errors };
 }
+
+export function loadRecentMatches(teamId) {
+  return getRecentMatchesForTeam(teamId);
+}

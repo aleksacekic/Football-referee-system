@@ -1,8 +1,13 @@
 import { renderLeagues, showTeamModal } from "../views/leagues-view.js";
+import { showPageError } from "../views/common-view.js";
 import { loadLeagues, loadRecentMatchesForTeam } from "../models/leagues-model.js";
 
-function handleTeamClick(team) {
-  showTeamModal(team, loadRecentMatchesForTeam(team.teamId));
+async function handleTeamClick(team) {
+  try {
+    showTeamModal(team, await loadRecentMatchesForTeam(team.teamId));
+  } catch (error) {
+    showPageError(error.message);
+  }
 }
 
 export async function initLeagues() {

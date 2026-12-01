@@ -1,7 +1,7 @@
 import { apiFetch } from "../api/api-client.js";
 
 // Sesiju cuva server u HttpOnly kolacicu. Ovde je samo odgovor na pitanje "ko sam ja".
-// Dozvole ispod samo sakrivaju dugmad; pravu proveru radi server.
+// Dozvole na mecu odredjuje server (canEdit, canRunNextStep).
 
 // Gde korisnik ide posle prijave, prema ulozi naloga.
 const HOME_PAGE_BY_ROLE = {
@@ -49,36 +49,4 @@ export async function requireLogin(allowedRoles = null) {
   const allowed = user !== null && (!allowedRoles || allowedRoles.includes(user.role));
   if (!allowed) location.replace("/");
   return allowed;
-}
-
-function getAssignmentForMatch(matchDetails) {
-  if (!currentUser) return null;
-  return matchDetails.officialsRaw.find((o) => o.userId === currentUser.id) || null;
-}
-
-export function canEditMatch(matchDetails) {
-  if (!currentUser) return false;
-  if (currentUser.role === "ADMIN") return true;
-  if (matchDetails.status === "PLAYED") return false;
-
-  const assignment = getAssignmentForMatch(matchDetails);
-  if (!assignment) return false;
-
-  return ["REFEREE", "DELEGATE"].includes(assignment.role);
-}
-
-export function canSetMatchToPlayed(matchDetails) {
-  if (matchDetails.status !== "LIVE") return false;
-
-  const assignment = getAssignmentForMatch(matchDetails);
-  return assignment?.role === "REFEREE";
-}
-
-// Sme li trenutni korisnik da izvrsi sledeci korak meca (START GAME ... LOCK).
-// Zakljucavanje (LOCK) sme samo glavni sudija; ostale korake svako ko sme da menja mec.
-export function canRunGameStep(matchDetails) {
-  const step = matchDetails.nextGameStep;
-  if (!step) return false;
-  if (step === "LOCK") return canSetMatchToPlayed(matchDetails);
-  return canEditMatch(matchDetails);
 }

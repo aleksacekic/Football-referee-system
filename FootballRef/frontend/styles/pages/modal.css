@@ -159,3 +159,32 @@
 .submit-button:active {
   transform: translateY(1px);
 }
+
+.submit-button:disabled,
+.start-game-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.form-error {
+  margin: 8px 0 0;
+  color: var(--status-live);
+  font-size: 0.9rem;
+}
+
+/* greska na nivou stranice (npr. server nije dostupan) */
+.page-error {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom-nav-height) + 16px);
+  transform: translateX(-50%);
+  z-index: 10000;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  background: var(--bg-surface-raised);
+  border: 1px solid var(--status-live);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+}

@@ -118,11 +118,3 @@ export function addMatch(match) {
   saveTable("matches", matches);
   return newMatch;
 }
-
-export function updateMatchStatus(id, status) {
-  const match = matches.find((m) => m.id === id);
-  if (!match) return null;
-  match.status = status;
-  saveTable("matches", matches);
-  return match;
-}

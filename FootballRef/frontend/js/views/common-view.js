@@ -1,5 +1,3 @@
-import { canRunGameStep } from "../services/auth-service.js";
-
 // Helper za kreiranje DOM elemenata — koriste ga svi view fajlovi
 export function el(tag, opts = {}) {
   const e = document.createElement(tag);
@@ -17,13 +15,13 @@ const PLAYER_STATE_CLASSES = {
   SENT_OFF: "player-card--sent-off",
 };
 
-// CSS klasa kartice prema stanju igraca (zamenjen / iskljucen) — vidi computePlayerStates.
+// CSS klasa kartice prema stanju igraca (zamenjen / iskljucen) — stanje racuna server.
 export function applyPlayerState(card, state) {
   Object.values(PLAYER_STATE_CLASSES).forEach((c) => card.classList.remove(c));
   if (PLAYER_STATE_CLASSES[state]) card.classList.add(PLAYER_STATE_CLASSES[state]);
 }
 
-// Natpisi za faze meca i za sledeci korak sudije (vidi nextGameStep u build-match-details.js).
+// Natpisi za faze meca i za sledeci korak sudije (nextStep sa servera).
 export const PHASE_LABELS = {
   FIRST_HALF: "1st HALF",
   SECOND_HALF: "2nd HALF",
@@ -39,17 +37,43 @@ const GAME_STEP_LABELS = {
 
 // Dugme za sledeci korak meca. Vraca null ako nema koraka ili korisnik nema dozvolu.
 // Isto dugme koriste tab "My scheduled matches" i modal sa dashboard-a.
+// onGameStep(matchId, step) — async; ako baci gresku, poruka se ispise ispod dugmeta.
 export function createGameStepButton(matchDetails, onGameStep) {
+  if (!matchDetails.canRunNextStep) return null;
   const step = matchDetails.nextGameStep;
-  if (!step || !canRunGameStep(matchDetails)) return null;
 
+  const wrap = el("div");
   const btn = el("button", {
     className: "start-game-button",
     text: GAME_STEP_LABELS[step],
     attrs: { type: "button", "data-game-step": step },
   });
-  btn.addEventListener("click", () => onGameStep(matchDetails.id));
-  return btn;
+  const errorEl = el("p", { className: "form-error", attrs: { role: "alert", hidden: "" } });
+  wrap.appendChild(btn);
+  wrap.appendChild(errorEl);
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    errorEl.hidden = true;
+    try {
+      await onGameStep(matchDetails.id, step);
+    } catch (error) {
+      errorEl.textContent = error.message;
+      errorEl.hidden = false;
+      btn.disabled = false;
+    }
+  });
+  return wrap;
+}
+
+// Poruka o gresci na dnu stranice (npr. server nije dostupan).
+export function showPageError(message) {
+  hidePageError();
+  document.body.appendChild(el("div", { className: "page-error", text: message, attrs: { role: "alert" } }));
+}
+
+export function hidePageError() {
+  document.querySelector(".page-error")?.remove();
 }
 
 // Element sa data-tab="#neki-id" samo "klikne" pravi skriveni Bootstrap tab.

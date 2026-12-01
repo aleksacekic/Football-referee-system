@@ -535,7 +535,7 @@ export function renderPastMatches(matches) {
 }
 
 // LIVE i SCHEDULED idu u scheduled tab.
-// callbacks.onGameStep(matchId) — klik na dugme START GAME / END 1st HALF / ...
+// callbacks.onGameStep(matchId, step) — klik na dugme START GAME / END 1st HALF / ...
 export function renderScheduledMatches(matches, callbacks = {}) {
   renderMatchList(
     SCHEDULED_ROOT,
