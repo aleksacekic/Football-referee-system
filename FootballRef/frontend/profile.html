@@ -3,94 +3,91 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Profile — Sudija</title>
+    <title>Football referee — Profile</title>
+    <link rel="stylesheet" href="/styles/pages/variables.css" />
     <link rel="stylesheet" href="/styles/pages/profile.css" />
+    <link rel="icon" href="/assets/images/whistle.png" type="image/x-icon" />
   </head>
   <body>
     <div class="profile-page">
+      <nav class="profile-nav">
+        <a id="backLink" href="/">← Back</a>
+        <a id="logoutLink" class="danger-link" href="/">Logout</a>
+      </nav>
+
       <!-- PROFILE HEADER -->
       <section class="card profile-header">
-        <div class="avatar-wrapper">
-          <img src="/assets/images/avatar-placeholder.jpg" alt="Avatar" />
-          <button class="icon-btn">✎</button>
-        </div>
-
+        <img id="profileAvatar" src="/assets/images/avatar-placeholder.jpg" alt="" />
         <div class="profile-meta">
-          <h2>Aleksa Cekić</h2>
-          <p>aleksa@example.com</p>
+          <h2 id="profileName"></h2>
+          <p id="profileEmail"></p>
         </div>
       </section>
 
-      <!-- PERSONAL INFO -->
-      <section class="card">
-        <div class="card-inner">
+      <form id="profileForm" novalidate>
+        <!-- PERSONAL INFO -->
+        <fieldset class="card">
           <h3>Personal information</h3>
-
           <div class="form-grid">
             <div class="field">
-              <label>First name</label>
-              <input type="text" value="Aleksa" />
+              <label for="firstName">First name</label>
+              <input id="firstName" name="firstName" type="text" />
             </div>
-
             <div class="field">
-              <label>Last name</label>
-              <input type="text" value="Cekić" />
+              <label for="lastName">Last name</label>
+              <input id="lastName" name="lastName" type="text" />
             </div>
-
             <div class="field">
-              <label>Email</label>
-              <input type="email" value="aleksa@example.com" />
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" />
             </div>
-
             <div class="field">
-              <label>Phone</label>
-              <input type="text" />
+              <label for="phone">Phone</label>
+              <input id="phone" name="phone" type="tel" />
             </div>
           </div>
-        </div>
-      </section>
+        </fieldset>
 
-      <!-- INACTIVITY -->
-      <section class="card subtle">
-        <h3>Planned inactivity</h3>
-
-        <div class="form-grid">
-          <div class="field">
-            <label>From</label>
-            <input type="date" />
+        <!-- INACTIVITY (samo sudije) -->
+        <fieldset class="card subtle" id="inactivitySection">
+          <h3>Planned inactivity</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="inactivityFrom">From</label>
+              <input id="inactivityFrom" name="inactivityFrom" type="date" />
+            </div>
+            <div class="field">
+              <label for="inactivityTo">To</label>
+              <input id="inactivityTo" name="inactivityTo" type="date" />
+            </div>
+            <div class="field full">
+              <label for="inactivityReason">Reason</label>
+              <input id="inactivityReason" name="inactivityReason" type="text" />
+            </div>
           </div>
+        </fieldset>
 
-          <div class="field">
-            <label>To</label>
-            <input type="date" />
-          </div>
+        <footer class="page-actions">
+          <span class="form-message" role="status"></span>
+          <button type="button" class="btn ghost" id="cancelProfile">Cancel</button>
+          <button type="submit" class="btn primary">Save changes</button>
+        </footer>
+      </form>
 
-          <div class="field full">
-            <label>Reason</label>
-            <input type="text" />
-          </div>
-        </div>
-      </section>
-
-      <!-- SECURITY -->
+      <!-- Ovo moze da radi tek sa backendom -->
       <section class="card">
         <h3>Security</h3>
-
-        <button class="btn secondary">Change password</button>
+        <button class="btn secondary" disabled>Change password</button>
+        <p class="hint">Available once accounts are handled by the server.</p>
       </section>
 
-      <!-- DANGER ZONE -->
       <section class="card danger">
         <h3>Danger zone</h3>
-
-        <button class="btn danger-btn">Request account deletion</button>
+        <button class="btn danger-btn" disabled>Request account deletion</button>
+        <p class="hint">Available once accounts are handled by the server.</p>
       </section>
-
-      <!-- FOOTER ACTIONS -->
-      <footer class="page-actions">
-        <button class="btn ghost">Cancel</button>
-        <button class="btn primary">Save changes</button>
-      </footer>
     </div>
+
+    <script type="module" src="/js/profile-main.js"></script>
   </body>
 </html>

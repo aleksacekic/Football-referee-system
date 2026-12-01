@@ -1,0 +1,161 @@
+/* Svi modali i forme u modalu (detalji meca, akcije, tim iz tabele lige) */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999; /* iznad donje navigacije (1500) */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  animation: modal-fade-in 0.12s ease;
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.team-modal {
+  position: relative;
+  width: 96%;
+  max-width: 430px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 18px;
+  background: var(--bg-surface-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  animation: modal-slide-up 0.28s ease-out;
+}
+
+/* siri modal — detalji meca */
+.team-modal--wide {
+  max-width: 900px;
+}
+
+@keyframes modal-slide-up {
+  from { transform: translateY(20px); opacity: 0; }
+}
+
+.team-modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.team-modal__close:hover {
+  background: var(--bg-surface-hover);
+  color: var(--accent-teal);
+  transform: scale(1.1);
+}
+
+.team-modal__title {
+  padding-right: 32px; /* mesto za dugme × */
+  margin-bottom: 16px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ---------- modal tima ---------- */
+.team-modal__header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.team-modal__logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--bg-surface-hover);
+  flex-shrink: 0;
+}
+
+.team-modal__body {
+  display: grid;
+  gap: 18px;
+}
+
+.team-modal__section {
+  margin-bottom: 12px;
+  padding: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text-secondary);
+}
+
+/* ---------- forma u modalu ---------- */
+.team-modal__form {
+  display: grid;
+  gap: 14px;
+}
+
+.team-modal__form select,
+.team-modal__form input,
+.team-modal__form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-default);
+  font-size: 15px;
+  color: var(--text-primary);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.team-modal__form select:hover,
+.team-modal__form input:hover,
+.team-modal__form textarea:hover {
+  border-color: var(--text-muted);
+}
+
+.team-modal__form select:focus,
+.team-modal__form input:focus,
+.team-modal__form textarea:focus {
+  border-color: var(--accent-teal);
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25);
+  outline: none;
+}
+
+.team-modal__form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.submit-button {
+  padding: 12px;
+  background: var(--accent-teal);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.submit-button:hover {
+  background: var(--accent-teal-dark);
+  transform: translateY(-1px);
+}
+
+.submit-button:active {
+  transform: translateY(1px);
+}

@@ -51,16 +51,8 @@ function createTeamRow(team) {
   return tr;
 }
 
-function createLeagueNode(league) {
-  // wrapper koji sadrzi preview (naslov lige) + tabelu
-  const wrapper = el("div", {
-    className: "league-block",
-    attrs: { "data-league-id": String(league.leagueId) },
-  });
-
-  const preview = el("div", { className: "league-preview", text: league.leagueName });
-  const tableWrap = el("div", { className: "league-table" });
-
+// Tabela jedne lige — koriste je tab "Leagues" i stranica kluba.
+export function createStandingsTable(league) {
   const table = el("table", {
     className: "standings",
     attrs: { "aria-label": `League standings — ${league.leagueName}` },
@@ -81,8 +73,29 @@ function createLeagueNode(league) {
   const tbody = el("tbody");
   league.standings.forEach((team) => tbody.appendChild(createTeamRow(team)));
   table.appendChild(tbody);
+  return table;
+}
 
-  tableWrap.appendChild(table);
+// Podaci o timu iz kliknutog reda tabele.
+export function readTeamRow(row) {
+  return {
+    teamId: Number(row.dataset.teamId),
+    teamName: row.querySelector(".team-name-standings").textContent.trim(),
+    logo: row.querySelector(".team-logo-standings").getAttribute("src"),
+  };
+}
+
+function createLeagueNode(league) {
+  // wrapper koji sadrzi preview (naslov lige) + tabelu
+  const wrapper = el("div", {
+    className: "league-block",
+    attrs: { "data-league-id": String(league.leagueId) },
+  });
+
+  const preview = el("div", { className: "league-preview", text: league.leagueName });
+  const tableWrap = el("div", { className: "league-table" });
+
+  tableWrap.appendChild(createStandingsTable(league));
   wrapper.appendChild(preview);
   wrapper.appendChild(tableWrap);
   return wrapper;
@@ -134,17 +147,11 @@ export function renderLeagues(leaguesData, { onTeamClick } = {}) {
 
     const row = e.target.closest(".team-table");
     if (row && container.onTeamClick) {
-      container.onTeamClick({
-        teamId: Number(row.dataset.teamId),
-        teamName: row.querySelector(".team-name-standings").textContent.trim(),
-        logo: row.querySelector(".team-logo-standings").getAttribute("src"),
-      });
+      container.onTeamClick(readTeamRow(row));
     }
   });
   container.onTeamClick = onTeamClick;
 }
-
-const OUTCOME_LABELS = { W: "W", D: "D", L: "L" };
 
 // Modal sa poslednjim mecevima tima (podaci dolaze iz controller-a).
 export function showTeamModal(team, recentMatches) {
@@ -175,7 +182,7 @@ export function showTeamModal(team, recentMatches) {
     recentMatches.forEach((m) =>
       section.appendChild(
         el("div", {
-          text: `${m.date} vs ${m.opponent} (${m.venue}) — ${m.score} ${OUTCOME_LABELS[m.outcome]}`,
+          text: `${m.date} vs ${m.opponent} (${m.venue}) — ${m.score} ${m.outcome}`,
         })
       )
     );

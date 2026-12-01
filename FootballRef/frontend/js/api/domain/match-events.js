@@ -1,6 +1,8 @@
+import { loadTable, saveTable } from "./storage.js";
+
 // Dogadjaji na mecu (golovi, kartoni, izmene).
 // Golovi ovde moraju da se slazu sa rezultatom poluvremena u match-times.js.
-export const matchEvents = [
+const seed = [
   // ---------------- Mec 4: Radnicki - Dubocica 2:1 ----------------
   { id: 1, matchId: 4, teamId: 1, playerId: 1, type: "GOAL", minute: 23 },
   { id: 2, matchId: 4, teamId: 1, playerId: 2, type: "YELLOW_CARD", minute: 55, reason: "Rough start" },
@@ -25,6 +27,8 @@ export const matchEvents = [
   { id: 9, matchId: 6, teamId: 3, playerId: 6, type: "GOAL", minute: 88 },
 ];
 
+export const matchEvents = loadTable("match-events", seed);
+
 let nextId = matchEvents.length
   ? Math.max(...matchEvents.map((e) => e.id)) + 1
   : 1;
@@ -32,6 +36,7 @@ let nextId = matchEvents.length
 export function addMatchEvent(event) {
   const newEvent = { id: nextId++, ...event };
   matchEvents.push(newEvent);
+  saveTable("match-events", matchEvents);
   return newEvent;
 }
 

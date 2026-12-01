@@ -86,8 +86,3 @@ export function initBottomNav() {
   const bottomNav = document.getElementById("bottomNav");
   bindTabProxy(bottomNav);
 }
-
-export function initTabs() {
-  // NAMERNO PRAZNO — Bootstrap (data-bs-toggle="tab") vec upravlja
-  // prikazom panela i "active" klasom na .nav-link unutar iste .nav grupe.
-}

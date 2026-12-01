@@ -1,7 +1,7 @@
 import { getMatchesForReferee } from "../api/views/get-matches-for-referee.js";
 import { getMatchDetailsById } from "../api/views/build-match-details.js";
 import { addMatchEvent } from "../api/domain/match-events.js";
-import { matches } from "../api/domain/matches.js";
+import { updateMatchStatus } from "../api/domain/matches.js";
 import {
   getTimesForMatch,
   startMatchPhase,
@@ -10,27 +10,12 @@ import {
 
 const HALF_LENGTH_MINUTES = 45;
 
-let state = {
-  allMatches: [],
-  panelMatches: [],
-};
-
 export async function loadMatches(refereeUserId) {
-  state.allMatches = getMatchesForReferee(refereeUserId);
-  return state.allMatches;
+  return getMatchesForReferee(refereeUserId);
 }
 
 export async function loadMatchesForDate(refereeUserId, date) {
-  state.panelMatches = getMatchesForReferee(refereeUserId, date);
-  return state.panelMatches;
-}
-
-export function getMatches() {
-  return state.allMatches;
-}
-
-export function getPanelMatches() {
-  return state.panelMatches;
+  return getMatchesForReferee(refereeUserId, date);
 }
 
 export function loadMatchDetails(matchId) {
@@ -40,12 +25,6 @@ export function loadMatchDetails(matchId) {
 export function submitMatchEvent(eventPayload) {
   addMatchEvent(eventPayload);
   return getMatchDetailsById(eventPayload.matchId);
-}
-
-export function updateMatchStatus(matchId, newStatus) {
-  const match = matches.find((m) => m.id === Number(matchId));
-  if (match) match.status = newStatus;
-  return getMatchDetailsById(matchId);
 }
 
 // ---------------------------------------------------------------------------
@@ -88,14 +67,13 @@ function finishPhase(matchId, phase, details) {
 // Izvrsava sledeci korak (details.nextGameStep) i vraca osvezene detalje meca.
 export function advanceGameStep(matchId) {
   const id = Number(matchId);
-  const match = matches.find((m) => m.id === id);
   const details = getMatchDetailsById(id);
-  if (!match || !details) return null;
+  if (!details) return null;
 
   switch (details.nextGameStep) {
     case "START_FIRST_HALF":
       startMatchPhase(id, "FIRST_HALF", nowHHMM());
-      match.status = "LIVE";
+      updateMatchStatus(id, "LIVE");
       break;
     case "END_FIRST_HALF":
       finishPhase(id, "FIRST_HALF", details);
@@ -107,7 +85,7 @@ export function advanceGameStep(matchId) {
       finishPhase(id, "SECOND_HALF", details);
       break;
     case "LOCK":
-      match.status = "PLAYED";
+      updateMatchStatus(id, "PLAYED");
       break;
     default:
       return details; // mec je vec zakljucan

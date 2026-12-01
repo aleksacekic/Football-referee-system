@@ -1,6 +1,8 @@
+import { loadTable, saveTable } from "./storage.js";
+
 // Mecevi. Status: SCHEDULED (zakazan) -> LIVE (u toku) -> PLAYED (odigran i zakljucan).
 // Liga 1 ima 3 tima, pa u svakom kolu igra jedan mec (treci tim je slobodan).
-export const matches = [
+const seed = [
   // ---------------- ZAKAZANI ----------------
   {
     id: 1,
@@ -105,3 +107,22 @@ export const matches = [
     mupDocument: null,
   },
 ];
+
+export const matches = loadTable("matches", seed);
+
+let nextId = Math.max(0, ...matches.map((m) => m.id)) + 1;
+
+export function addMatch(match) {
+  const newMatch = { id: nextId++, ...match };
+  matches.push(newMatch);
+  saveTable("matches", matches);
+  return newMatch;
+}
+
+export function updateMatchStatus(id, status) {
+  const match = matches.find((m) => m.id === id);
+  if (!match) return null;
+  match.status = status;
+  saveTable("matches", matches);
+  return match;
+}

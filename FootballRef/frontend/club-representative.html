@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="sr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Club Representative Dashboard</title>
+    <title>Football referee — Club</title>
 
     <link rel="stylesheet" href="/styles/pages/variables.css">
+    <link rel="stylesheet" href="/styles/pages/leagues.css" />
+    <link rel="stylesheet" href="/styles/pages/modal.css" />
     <link rel="stylesheet" href="/styles/pages/club-representative.css" />
     <link rel="icon" href="/assets/images/whistle.png" type="image/x-icon" />
   </head>
@@ -17,88 +19,88 @@
 
       <div class="header-center">
         <span class="club-name" id="clubName">
-          <!-- JS ubacuje ime kluba -->
         </span>
       </div>
 
       <div class="header-right">
+        <a class="header-link" href="/profile.html">Profile</a>
         <button id="logoutBtn">Logout</button>
       </div>
     </header>
 
     <main class="dashboard-layout">
       <aside class="sidebar left-sidebar">
+        <h3>Scheduled matches</h3>
+        <ul class="matches-list" id="scheduledMatches"></ul>
+
         <h3>Last matches</h3>
 
         <ul class="matches-list" id="lastMatches">
-          <!-- JS generiše <li> -->
         </ul>
       </aside>
 
       <section class="main-content">
         <h2>Create new match</h2>
 
-        <form id="createMatchForm">
+        <form id="createMatchForm" novalidate>
           <!-- Naš tim -->
           <div class="form-group">
-            <label>Home team</label>
-            <input type="text" id="homeTeam" disabled />
+            <label for="homeTeam">Home team</label>
+            <input type="text" id="homeTeam" name="homeTeam" disabled />
           </div>
 
           <!-- Protivnik -->
           <div class="form-group">
-            <label>Opponent</label>
-            <select id="awayTeam">
-              <!-- JS puni opcije -->
+            <label for="awayTeam">Opponent</label>
+            <select id="awayTeam" name="awayTeam">
             </select>
           </div>
 
           <!-- Liga -->
           <div class="form-group">
-            <label>League</label>
-            <input type="text" id="leagueName" disabled />
+            <label for="leagueName">League</label>
+            <input type="text" id="leagueName" name="leagueName" disabled />
           </div>
 
           <!-- Datum -->
           <div class="form-group">
-            <label>Date</label>
-            <input type="date" id="matchDate" />
+            <label for="matchDate">Date</label>
+            <input type="date" id="matchDate" name="matchDate" />
           </div>
 
           <!-- Vreme -->
           <div class="form-group">
-            <label>Time</label>
-            <input type="time" id="matchTime" />
+            <label for="matchTime">Time</label>
+            <input type="time" id="matchTime" name="matchTime" />
           </div>
 
           <!-- Mesto -->
           <div class="form-group">
-            <label>Location</label>
-            <input type="text" id="location" />
+            <label for="location">Location</label>
+            <input type="text" id="location" name="location" />
           </div>
 
           <!-- Kolo -->
           <div class="form-group">
-            <label>Round</label>
-            <input type="number" id="round" disabled />
+            <label for="round">Round</label>
+            <input type="number" id="round" name="round" disabled />
           </div>
 
           <!-- PDF -->
           <div class="form-group">
-            <label>MUP document (PDF)</label>
-            <input type="file" id="mupPdf" accept="application/pdf" />
+            <label for="mupPdf">MUP document (PDF)</label>
+            <input type="file" id="mupPdf" name="mupPdf" accept="application/pdf" />
           </div>
 
           <button type="submit">Create match</button>
+          <p class="form-message" role="status"></p>
         </form>
       </section>
 
       <aside class="sidebar right-sidebar">
         <h3>League table</h3>
 
-        <table class="league-table" id="leagueTable">
-          <!-- JS generiše <tr> -->
-        </table>
+        <div id="leagueTable"></div>
       </aside>
     </main>
 

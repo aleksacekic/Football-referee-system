@@ -50,11 +50,6 @@
   color: var(--text-primary);
 }
 
-#matches-list {
-  max-height: 600px;
-  overflow-y: auto;
-}
-
 .match-item {
   display: flex;
   flex-direction: column;

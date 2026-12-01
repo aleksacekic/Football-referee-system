@@ -136,8 +136,7 @@ function refreshMemberCards(root, details) {
 export function showMatchDetailsModal(matchDetails, { onActionAdded, onGameStep } = {}) {
   const overlay = el("div", { className: "modal-overlay" });
   const modal = el("div", {
-    className: "team-modal",
-    attrs: { style: "max-width:900px;width:95%;max-height:90vh;overflow-y:auto;position:relative;" },
+    className: "team-modal team-modal--wide",
   });
 
   const closeBtn = el("button", {

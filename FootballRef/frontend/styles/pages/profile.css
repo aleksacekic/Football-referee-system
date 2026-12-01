@@ -1,30 +1,58 @@
+* {
+  box-sizing: border-box;
+}
+
 body {
-  background: #f5f7fb;
+  margin: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  color-scheme: dark; /* tamne ikonice za datum */
   font-family: system-ui, -apple-system, sans-serif;
-  color: #111827;
 }
 
 .profile-page {
   max-width: 720px;
-  margin: 40px auto;
+  margin: 24px auto 40px;
   padding: 0 16px;
 }
 
+.profile-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.profile-nav a {
+  padding: 6px 0;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.profile-nav a:hover {
+  color: var(--text-primary);
+}
+
+.profile-nav .danger-link {
+  color: var(--status-live);
+}
+
 .card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 24px;
-  margin-bottom: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
-  padding-top:5px;
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 20px 24px 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .card.subtle {
-  background: #f9fafb;
+  background: var(--bg-surface-raised);
 }
 
 .card.danger {
-  border: 1px solid #fee2e2;
+  border-color: rgba(239, 68, 68, 0.35);
 }
 
 .profile-header {
@@ -34,28 +62,15 @@ body {
   padding-top: 24px;
 }
 
-.avatar-wrapper {
-  position: relative;
-}
-
-.avatar-wrapper img {
+.profile-header img {
   width: 72px;
   height: 72px;
   border-radius: 50%;
   object-fit: cover;
 }
 
-.icon-btn {
-  position: absolute;
-  bottom: -4px;
-  right: -4px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  cursor: pointer;
+.profile-meta {
+  min-width: 0;
 }
 
 .profile-meta h2 {
@@ -65,23 +80,20 @@ body {
 
 .profile-meta p {
   margin: 4px 0 0;
-  color: #6b7280;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 /* FORM */
 h3 {
-  margin-bottom: 16px;
+  margin: 0 0 16px;
   font-size: 1rem;
 }
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-}
-
-.card-inner {
-  max-width: 880px;
 }
 
 .field.full {
@@ -89,77 +101,109 @@ h3 {
 }
 
 label {
+  display: block;
+  margin-bottom: 6px;
   font-size: 0.8rem;
-  color: #6b7280;
+  color: var(--text-secondary);
 }
 
 input {
-  /* ovaj width je okej do 800px */
-  width: -webkit-fill-available;
-  /* AKO BUDE CROSS BROWSER PROBLEM OTKOMENTARISI OVO
-    width: 100%;
-    width: -moz-available;          WebKit-based browsers will ignore this.
-    width: -webkit-fill-available;  Mozilla-based browsers will ignore this.
-    width: stretch; 
-  */
+  width: 100%;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.95rem;
   outline: none;
 }
 
 input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(60, 140, 232, 0.25);
+}
+
+input[aria-invalid] {
+  border-color: var(--status-live);
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--status-live);
+}
+
+.hint {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
 /* BUTTONS */
 .btn {
   padding: 10px 16px;
-  border-radius: 10px;
   border: none;
-  cursor: pointer;
+  border-radius: var(--radius-sm);
+  font: inherit;
   font-weight: 500;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn.primary {
-  background: #2563eb;
-  color: white;
+  background: var(--accent-primary);
+  color: #fff;
+}
+
+.btn.primary:hover {
+  background: var(--accent-primary-dark);
 }
 
 .btn.secondary {
-  background: #eef2ff;
-  color: #2563eb;
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
 }
 
 .btn.ghost {
   background: transparent;
-  color: #6b7280;
+  color: var(--text-secondary);
 }
 
 .btn.danger-btn {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--status-live);
 }
 
 /* FOOTER */
 .page-actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 12px;
-  margin-top: 24px;
+  margin-bottom: 24px;
 }
 
+.form-message {
+  margin-right: auto;
+  font-size: 0.9rem;
+  color: var(--accent-teal);
+}
 
 @media (max-width: 600px) {
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (max-width: 360px)
-{
-  .profile-meta p {
-    font-size: small;
+  .page-actions {
+    flex-wrap: wrap;
+  }
+
+  .form-message {
+    width: 100%;
   }
 }

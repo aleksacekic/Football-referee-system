@@ -22,6 +22,10 @@
   user-select: none;
 }
 
+.league-preview.opened {
+  background-color: rgba(60, 140, 232, 0.12);
+}
+
 @media (max-width: 420px) {
   .league-preview {
     margin: 0px;
@@ -47,7 +51,7 @@
   overflow: hidden;
 }
 
-.active {
+.league-table.active {
   display: block;
 }
 
@@ -111,7 +115,6 @@
 }
 
 .team-cell { min-width: 0; }
-.team-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 760px) {
   .standings { table-layout: auto; }
@@ -234,124 +237,3 @@
   .standings thead th, .standings td { padding: 6px 8px; font-size: 0.9rem; }
   .league-table { margin: 0px; }
 }
-
-.opened {
-  background-color: rgba(60, 140, 232, 0.12);
-}
-
-/* ================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================================ */
-
-/* Overlay + modal */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1200;
-  padding: 20px;
-  animation: fadeIn .12s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.team-modal {
-  width: min(920px, 96%);
-  max-height: 90vh;
-  overflow-y: auto;
-  background: var(--bg-surface-raised);
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-  padding: 18px;
-  position: relative;
-  color: var(--text-primary);
-}
-
-/* header */
-.team-modal__header {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.team-modal__logo {
-  width: 72px;
-  height: 72px;
-  border-radius: 10px;
-  object-fit: cover;
-  background: var(--bg-surface-hover);
-  flex-shrink: 0;
-}
-.team-modal__title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.team-modal__subtitle {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-/* close button */
-.team-modal__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: transparent;
-  border: 0;
-  font-size: 1.2rem;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 8px;
-  color: var(--text-secondary);
-}
-.team-modal__close:hover { background: var(--bg-surface-hover); }
-
-/* body layout */
-.team-modal__body {
-  display: grid;
-  gap: 18px;
-}
-@media (max-width: 880px) {
-  .team-modal__body { grid-template-columns: 1fr; }
-}
-
-/* left content: history / matches (placeholder) */
-.team-modal__section {
-  background: var(--bg-surface);
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  margin-bottom: 12px;
-  color: var(--text-secondary);
-}
-
-/* quick stats on right */
-.team-modal__side {
-  background: var(--bg-surface);
-  border-radius: 10px;
-  padding: 12px;
-  border: 1px solid var(--border-subtle);
-  position: sticky;
-  top: 24px;
-}
-.team-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-.team-stat {
-  background: var(--bg-surface-hover);
-  padding: 10px;
-  border-radius: 8px;
-  text-align: center;
-}
-.team-stat .label { color: var(--text-muted); font-size: 0.78rem; }
-.team-stat .value { font-weight: 800; font-size: 1.05rem; color: var(--accent-teal); }
-
-/* small niceties */
-.modal-overlay.hidden { display: none; }

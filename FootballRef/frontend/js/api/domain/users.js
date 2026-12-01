@@ -1,6 +1,8 @@
+import { loadTable, saveTable } from "./storage.js";
+
 // Korisnici sistema. Email mora biti jedinstven — po njemu se (za sada lazno) prijavljuje.
 // Uloge: referee | club-representative | super-admin
-export const users = [
+const seed = [
   {
     id: 1,
     firstName: "Aleksa",
@@ -59,3 +61,13 @@ export const users = [
     photo: null,
   },
 ];
+
+export const users = loadTable("users", seed);
+
+export function updateUser(id, changes) {
+  const user = users.find((u) => u.id === id);
+  if (!user) return null;
+  Object.assign(user, changes);
+  saveTable("users", users);
+  return user;
+}

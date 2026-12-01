@@ -43,15 +43,6 @@ export function initCalendar(
   return calendar;
 }
 
-export function destroyCalendar(calendarInstance) {
-  if (!calendarInstance) return;
-  try {
-    calendarInstance.destroy();
-  } catch (err) {
-    console.warn("Failed to destroy calendar", err);
-  }
-}
-
 //sidebar na dashboardu
 
 function createMatchNodeOnDashboard(match) {
