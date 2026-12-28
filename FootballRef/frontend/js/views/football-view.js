@@ -1,8 +1,8 @@
 import { el } from "./common-view.js";
 import { getClock } from "../models/match-clock.js";
 
-// Mali fudbalski elementi koje dele mecevi, kalendar, tabela i stranica kluba:
-// grb, dres sa brojem, stanje meca i ikonice dogadjaja. Izgled je u football.css.
+// Mali fudbalski elementi koje dele pocetna, stranica meca i stranica kluba:
+// grb, dres sa brojem, stanje meca, ikonice dogadjaja i linkovi za mapu i kalendar. Izgled je u football.css.
 
 // Boje dresa: glavna, druga i boja broja. Tim bez svog grba dobija boje iz skracenice,
 // pa isti tim svuda izgleda isto. Nema zelene, jer grb stoji i na zelenom terenu.
@@ -109,4 +109,21 @@ export function createEventBadge({ type, label, when }) {
   badge.appendChild(el("span", { className: "visually-hidden", text: label }));
   badge.append(`${when}${EVENT_SUFFIXES[type] ?? ""}`);
   return badge;
+}
+
+// Stadion otvara navigaciju, u novom tabu da stranica ostane otvorena.
+export function createMapLink(match, text = match.stadium) {
+  return el("a", {
+    className: "action-link",
+    text,
+    attrs: { href: match.mapUrl, target: "_blank", rel: "noopener", title: "Open in Google Maps" },
+  });
+}
+
+export function createCalendarLink(match) {
+  return el("a", {
+    className: "action-link",
+    text: "Add to calendar",
+    attrs: { href: match.calendarUrl, download: "" },
+  });
 }

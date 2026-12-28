@@ -1,4 +1,5 @@
 import { apiFetch } from "../api/api-client.js";
+import { clearDrafts } from "../models/drafts.js";
 
 // Sesiju cuva server u HttpOnly kolacicu. Ovde je samo odgovor na pitanje "ko sam ja".
 // Dozvole na mecu odredjuje server (canEdit, canRunNextStep).
@@ -39,6 +40,7 @@ export async function login(email, password) {
 
 export async function logout() {
   await apiFetch("/auth/logout", { method: "POST" });
+  clearDrafts();
   currentUser = null;
 }
 

@@ -43,6 +43,19 @@ public static class MatchRules
         return new Score(home, goals.Count - home);
     }
 
+    // Rezultat posle svakog gola, po Id-ju dogadjaja (za tok meca i zapisnik).
+    public static Dictionary<int, Score> GetScoresAfterGoals(Match match)
+    {
+        var score = new Score(0, 0);
+        var scores = new Dictionary<int, Score>();
+        foreach (var goal in InOrder(match.Events).Where(e => ScoringTypes.Contains(e.Type)))
+        {
+            score = IsHomeGoal(match, goal) ? score with { Home = score.Home + 1 } : score with { Away = score.Away + 1 };
+            scores[goal.Id] = score;
+        }
+        return scores;
+    }
+
     // Autogol se racuna protivniku.
     public static bool IsHomeGoal(Match match, MatchEvent goal) =>
         (goal.TeamId == match.HomeTeamId) != (goal.Type == EventType.OwnGoal);

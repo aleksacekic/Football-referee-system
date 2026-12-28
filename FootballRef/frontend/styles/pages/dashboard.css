@@ -179,20 +179,212 @@
   margin-top: 4px;
 }
 
-/* mec u panelu (dugme koje otvara detalje); sadrzaj je .fixture iz match.css */
+/* ---------- mec kao link ka svojoj stranici ---------- */
 .match-item {
-  display: block;
-  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9px;
+  align-items: center;
+  gap: 12px;
   margin-top: 8px;
-  padding: 12px;
+  padding: 12px 16px 12px 12px;
   background-color: var(--bg-surface-raised);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
+  text-decoration: none;
   transition: background-color 0.15s ease;
 }
 
 .match-item:hover {
   background-color: var(--bg-surface-hover);
+}
+
+.match-item:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+/* strelica udesno: vodi na drugu stranicu */
+.match-item::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: solid var(--text-secondary);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+
+/* liste u tabovima "Scheduled" i "Past" */
+.scheduled-matches-root,
+.past-matches-root {
+  max-width: 932px; /* 900 i razmak sa strane */
+  margin: 0 auto;
+}
+
+.tab-pane > * > .match-item {
+  margin: 0 0 12px;
+  padding: 14px 20px 14px 18px;
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-md);
+}
+
+.tab-pane > * > .match-item:hover {
+  background-color: var(--bg-surface-raised);
+}
+
+.tab-pane > * > .empty-text {
+  text-align: center;
+}
+
+/* ---------- red meca ---------- */
+.fixture {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 4px 12px;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.fixture-when {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fixture-when time {
+  font-weight: 600;
+}
+
+.fixture-date {
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.fixture-teams {
+  display: grid;
+  gap: 6px;
+}
+
+.fixture-team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.fixture-team--lost {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.fixture-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.fixture-goals {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fixture-meta {
+  grid-column: 2;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* ---------- statistika sezone iznad odigranih meceva ---------- */
+.season-statistics-root {
+  max-width: 900px;
+  margin: 1rem auto 0;
+  padding: 14px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+}
+
+.season-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 32px;
+  margin-bottom: 8px;
+}
+
+.season-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.season-header select {
+  height: 40px;
+  padding: 0 8px;
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  color: var(--text-primary);
+}
+
+.season-figures {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1fr 1fr 1fr;
+  gap: 14px 16px;
+  margin: 0;
+}
+
+.season-figures dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.season-figures dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.season-figures .season-detail {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.season-table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.season-table th,
+.season-table td {
+  padding: 8px 0 8px 10px;
+  border-top: 1px solid var(--border-subtle);
+  text-align: right;
+}
+
+.season-table td {
+  white-space: nowrap; /* na telefonu se lomi ime, a ne iznos */
+}
+
+.season-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 600;
+}
+
+.season-table thead th {
+  border-top: none;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 #calendar {
@@ -228,5 +420,27 @@
   .calendar-match-time,
   .calendar-match-score {
     display: none;
+  }
+
+  .tab-pane > * > .match-item {
+    padding: 12px 14px 12px 12px;
+  }
+
+  .season-statistics-root {
+    margin: 1rem 1rem 0;
+    padding: 12px;
+  }
+
+  /* mecevi i kilometraza u prvom redu, tri manja broja u drugom */
+  .season-figures {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .season-figures > div {
+    grid-column: span 2;
+  }
+
+  .season-figures > div:nth-child(-n + 2) {
+    grid-column: span 3;
   }
 }

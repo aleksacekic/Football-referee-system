@@ -3,8 +3,8 @@ import { createEventIcon, createShirt } from "./football-view.js";
 import { createActionForm } from "./match-action-form.js";
 import { confirmDelete, openModal } from "./modal-view.js";
 
-// Prozor jednog igraca ili sluzbenog lica: lista vec upisanih akcija (izmena i brisanje)
-// i forma za novu. Koriste ga i modal sa dashboard-a i tabovi "Scheduled" / "Past".
+// Prozor jednog igraca ili sluzbenog lica na stranici meca: lista vec upisanih akcija
+// (izmena i brisanje) i forma za novu.
 
 function findMember(match, memberId) {
   for (const side of ["home", "away"]) {

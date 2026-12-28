@@ -1,8 +1,9 @@
 import { el } from "./common-view.js";
-import { createCrest, createMatchState } from "./football-view.js";
-import { createCalendarLink, createMapLink, createMatchDetails } from "./match-details-view.js";
-import { getActiveTab, selectTab } from "./tabs-view.js";
+import { createCalendarLink, createCrest, createMapLink, createMatchState } from "./football-view.js";
 import { addDays, daysUntil, formatDate, formatDay, formatShortDate } from "../models/dates.js";
+
+// Pocetna stranica: kalendar, sledeci mec, mecevi izabranog dana i liste u tabovima.
+// Svaki mec je link ka svojoj stranici (match.html).
 
 // ---------- KALENDAR ----------
 
@@ -25,6 +26,7 @@ export function toCalendarEvent(match) {
     id: String(match.id),
     title: `${match.teams.home.name} - ${match.teams.away.name}`,
     start: match.date,
+    url: match.pageUrl,
     classNames: [`calendar-event--${match.status.toLowerCase()}`],
     extendedProps: { match },
   };
@@ -41,14 +43,15 @@ export function toUnavailableEvent(period) {
   };
 }
 
-export function initCalendar(selector, { onDateClick, onMatchClick, onMonthChange, initialEvents = [] }) {
+// initialDate: dan iz meseca koji se prvi prikazuje (bez njega tekuci mesec).
+export function initCalendar(selector, { onDateClick, onMonthChange, initialDate, initialEvents = [] }) {
   const calendar = new FullCalendar.Calendar(document.querySelector(selector), {
     initialView: "dayGridMonth",
+    initialDate,
     firstDay: 1, // ponedeljak
     fixedWeekCount: false, // bez praznog reda sledeceg meseca
     height: "auto",
     buttonText: { today: "Today" },
-    eventInteractive: true, // mec moze da se otvori i tastaturom
     events: initialEvents,
     eventContent: ({ event }) => ({
       domNodes: event.extendedProps.match ? [createCalendarMatch(event.extendedProps.match)] : [],
@@ -57,8 +60,7 @@ export function initCalendar(selector, { onDateClick, onMatchClick, onMonthChang
       node.title = event.title;
     },
     dateClick: onDateClick,
-    eventClick: ({ event }) => event.extendedProps.match && onMatchClick(event.extendedProps.match.id),
-    datesSet: onMonthChange,
+    datesSet: ({ view }) => onMonthChange(view.currentStart),
   });
   calendar.render();
 
@@ -97,11 +99,10 @@ function createFixture(match, { showDate = false } = {}) {
   return fixture;
 }
 
-// Red meca kao dugme koje otvara detalje; klik hvata initMatchClickHandler.
-function createMatchButton(match, options) {
-  const button = el("button", { className: "match-item", attrs: { type: "button", "data-match-id": match.id } });
-  button.appendChild(createFixture(match, options));
-  return button;
+function createMatchLink(match, options) {
+  const link = el("a", { className: "match-item", attrs: { href: match.pageUrl } });
+  link.appendChild(createFixture(match, options));
+  return link;
 }
 
 // ---------- SLEDECI MEC ----------
@@ -127,7 +128,7 @@ export function renderNextMatch(match, containerSelector) {
   links.appendChild(createMapLink(match, "Directions"));
   if (match.status === "SCHEDULED") links.appendChild(createCalendarLink(match));
 
-  container.replaceChildren(header, createMatchButton(match, { showDate: true }), links);
+  container.replaceChildren(header, createMatchLink(match, { showDate: true }), links);
 }
 
 // ---------- PANEL NA DASHBOARD-U ----------
@@ -144,75 +145,28 @@ export function renderMatchesOnDashboard(matches, date, unavailability, containe
     note.appendChild(el("strong", { text: "You are unavailable" }));
     note.append(` ${period}${reason ? `. Reason: ${reason}` : ""}`);
   }
-  matches.forEach((m) => container.appendChild(createMatchButton(m)));
+  matches.forEach((m) => container.appendChild(createMatchLink(m)));
   if (matches.length === 0) {
     container.appendChild(el("p", { className: "empty-text", text: "No matches on this day." }));
   }
 }
 
-export function initMatchClickHandler(containerSelector, onMatchClick) {
-  document.querySelector(containerSelector).addEventListener("click", (e) => {
-    const item = e.target.closest(".match-item");
-    if (item) onMatchClick(item.dataset.matchId);
-  });
-}
-
 // ---------- TABOVI "SCHEDULED" I "PAST" ----------
 
-const PAST_ROOT = ".past-matches-root";
-const SCHEDULED_ROOT = ".scheduled-matches-root";
-
-function setOpen(card, open) {
-  card.classList.toggle("match-card--open", open);
-  card.querySelector(".match-card-toggle").setAttribute("aria-expanded", String(open));
-  card.querySelector(".match-details").hidden = !open;
-}
-
-// Kartica meca: klik na red otvara detalje i zatvara ostale kartice u tom tabu.
-function createMatchCard(match, callbacks) {
-  const card = el("div", { className: "match-card" });
-  const toggle = card.appendChild(el("button", { className: "match-card-toggle", attrs: { type: "button" } }));
-  toggle.appendChild(createFixture(match, { showDate: true }));
-  card.appendChild(createMatchDetails(match, callbacks));
-  setOpen(card, false);
-
-  toggle.addEventListener("click", () => {
-    const open = !card.classList.contains("match-card--open");
-    card.parentElement.querySelectorAll(".match-card--open").forEach((c) => setOpen(c, false));
-    setOpen(card, open);
-  });
-  return card;
-}
-
-function renderMatchList(rootSelector, matches, emptyText, callbacks) {
+function renderMatchList(rootSelector, matches, emptyText) {
   const container = document.querySelector(rootSelector);
-
-  // Posle ponovnog iscrtavanja korisnik ostaje na istom mecu i unutrasnjem tabu.
-  const open = container.querySelector(".match-card--open .match-details");
-  const openMatch = open && { id: Number(open.dataset.matchId), tab: getActiveTab(open) };
-
-  container.replaceChildren(
-    ...matches.map((m) => {
-      const card = createMatchCard(m, callbacks);
-      if (m.id === openMatch?.id) {
-        selectTab(card.querySelector(".match-details"), openMatch.tab);
-        setOpen(card, true);
-      }
-      return card;
-    })
-  );
+  container.replaceChildren(...matches.map((m) => createMatchLink(m, { showDate: true })));
   if (matches.length === 0) container.appendChild(el("p", { className: "empty-text", text: emptyText }));
 }
 
-// Odigrani mecevi, najnoviji prvi. callbacks: vidi createMatchDetails.
-export function renderPastMatches(matches, callbacks) {
+// Odigrani mecevi, najnoviji prvi.
+export function renderPastMatches(matches) {
   const past = matches.filter((m) => m.status === "PLAYED").reverse();
-  renderMatchList(PAST_ROOT, past, "No past matches yet.", callbacks);
+  renderMatchList(".past-matches-root", past, "No past matches yet.");
 }
 
 // Zakazani mecevi i mecevi u toku, po redu.
-// callbacks: vidi createMatchDetails.
-export function renderScheduledMatches(matches, callbacks) {
+export function renderScheduledMatches(matches) {
   const scheduled = matches.filter((m) => m.status !== "PLAYED");
-  renderMatchList(SCHEDULED_ROOT, scheduled, "No scheduled matches.", callbacks);
+  renderMatchList(".scheduled-matches-root", scheduled, "No scheduled matches.");
 }

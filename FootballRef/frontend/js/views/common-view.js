@@ -10,47 +10,6 @@ export function el(tag, opts = {}) {
   return e;
 }
 
-// Natpisi za sledeci korak sudije (nextStep sa servera).
-const GAME_STEP_LABELS = {
-  START_FIRST_HALF: "START GAME",
-  END_FIRST_HALF: "END 1st HALF",
-  START_SECOND_HALF: "START 2nd HALF",
-  END_GAME: "END GAME",
-  LOCK: "LOCK MATCH AS PLAYED",
-};
-
-// Dugme za sledeci korak meca. Vraca null ako nema koraka ili korisnik nema dozvolu.
-// Isto dugme koriste tab "My scheduled matches" i modal sa dashboard-a.
-// onGameStep(matchId, step) — async; ako baci gresku, poruka se ispise ispod dugmeta.
-export function createGameStepButton(matchDetails, onGameStep) {
-  if (!matchDetails.canRunNextStep) return null;
-  const step = matchDetails.nextGameStep;
-
-  const wrap = el("div", { className: "game-step" });
-  const btn = el("button", {
-    className: "start-game-button",
-    text: GAME_STEP_LABELS[step],
-    attrs: { type: "button", "data-game-step": step },
-  });
-  const errorEl = el("p", { className: "form-error", attrs: { role: "alert", hidden: "" } });
-  wrap.appendChild(btn);
-  wrap.appendChild(errorEl);
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    errorEl.hidden = true;
-    try {
-      await onGameStep(matchDetails.id, step);
-    } catch (error) {
-      errorEl.textContent = error.message;
-      errorEl.hidden = false;
-    } finally {
-      btn.disabled = false;
-    }
-  });
-  return wrap;
-}
-
 // Poruka o gresci na dnu stranice (npr. server nije dostupan).
 export function showPageError(message) {
   hidePageError();
@@ -94,4 +53,15 @@ export function initBottomNav() {
   syncBottomNavState();
   const bottomNav = document.getElementById("bottomNav");
   bindTabProxy(bottomNav);
+}
+
+// Otvoren tab stoji u adresi (/dashboard.html#past), pa na njemu ostaju i osvezavanje i povratak
+// sa stranice meca. Poziva se posle initBottomNav, da i donja navigacija prati tab.
+export function initTabMemory() {
+  document.querySelectorAll("#mainTabs .nav-link").forEach((tab) => {
+    tab.addEventListener("shown.bs.tab", () => {
+      history.replaceState(history.state, "", `#${tab.id.replace("tab-", "")}`);
+    });
+  });
+  document.getElementById(`tab-${location.hash.slice(1)}`)?.click();
 }

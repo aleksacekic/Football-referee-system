@@ -15,9 +15,10 @@ public record PhaseResponse(HalfType Phase, DateTime StartedAt, DateTime? EndedA
 public record LineupMemberResponse(
     int MemberId, string Name, LineupRole Role, int? ShirtNumber, bool IsCaptain, StaffRole? StaffRole, PlayerState? State);
 
+// ScoreAfter: rezultat posle ovog gola; null za ostale dogadjaje.
 public record EventResponse(
     int Id, int TeamId, int MemberId, int? RelatedMemberId, EventType Type, EventPhase Phase,
-    int? Minute, int? AddedMinute, string? Reason, string? Note, bool SecondYellow);
+    int? Minute, int? AddedMinute, string? Reason, string? Note, bool SecondYellow, Score? ScoreAfter);
 
 public record MatchTeamResponse(
     int TeamId, string Name, string ShortName, string? Logo, IReadOnlyList<LineupMemberResponse> Lineup);
@@ -32,6 +33,7 @@ public record MatchResponse(
     {
         var states = MatchRules.GetPlayerStates(match);
         var secondYellows = MatchRules.GetSecondYellowIds(match);
+        var scoresAfterGoals = MatchRules.GetScoresAfterGoals(match);
         var canSeePhones = MatchAccess.CanSeePhones(match, user);
         var userId = user.GetUserId();
 
@@ -65,7 +67,8 @@ public record MatchResponse(
                 .ToList(),
             MatchRules.InOrder(match.Events)
                 .Select(e => new EventResponse(e.Id, e.TeamId, e.MemberId, e.RelatedMemberId, e.Type, e.Phase,
-                    e.Minute, e.AddedMinute, e.Reason, e.Note, secondYellows.Contains(e.Id))).ToList(),
+                    e.Minute, e.AddedMinute, e.Reason, e.Note, secondYellows.Contains(e.Id),
+                    scoresAfterGoals.GetValueOrDefault(e.Id))).ToList(),
             match.RefereeNote, MatchRules.GetNextStep(match), MatchAccess.CanEdit(match, user), MatchAccess.CanRunNextStep(match, user));
     }
 }

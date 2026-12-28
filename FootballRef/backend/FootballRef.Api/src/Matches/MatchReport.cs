@@ -150,13 +150,11 @@ public static class MatchReport
 
     private static void AddGoals(IContainer container, Match match)
     {
-        var (home, away) = (0, 0);
+        var scores = MatchRules.GetScoresAfterGoals(match);
         var rows = new List<string[]>();
         foreach (var e in EventsOf(match, [.. MatchRules.ScoringTypes, EventType.MissedPenalty]))
         {
-            var scored = e.Type != EventType.MissedPenalty;
-            if (scored && MatchRules.IsHomeGoal(match, e)) home++;
-            else if (scored) away++;
+            var score = scores.GetValueOrDefault(e.Id); // promasen penal ga nema
             var kind = e.Type switch
             {
                 EventType.Penalty => "Penalty",
@@ -164,7 +162,7 @@ public static class MatchReport
                 EventType.MissedPenalty => "Missed penalty",
                 _ => "Goal",
             };
-            rows.Add([MatchRules.FormatMinute(e), NameOf(match, e.MemberId), TeamOf(match, e), kind, scored ? $"{home} : {away}" : "", e.Note ?? ""]);
+            rows.Add([MatchRules.FormatMinute(e), NameOf(match, e.MemberId), TeamOf(match, e), kind, score is null ? "" : $"{score.Home} : {score.Away}", e.Note ?? ""]);
         }
         AddTable(container, "Goals and penalties", ["Minute", "Player", "Team", "Type", "Score", "Note"], [1.1f, 2.4f, 2.2f, 1.6f, 0.9f, 2.6f], rows);
     }

@@ -13,8 +13,9 @@ function createTab({ target, label, shortLabel }) {
   return tab;
 }
 
-// items: [{ target, label, shortLabel, content }]. Dodaje tabove i njihove panele u root i otvara prvi.
-export function addTabs(root, items) {
+// items: [{ target, label, shortLabel, content }]. Dodaje tabove i njihove panele u root.
+// active: tab otvoren na pocetku (bez njega prvi); onSelect(target): korisnik je kliknuo na tab.
+export function addTabs(root, items, { active, onSelect } = {}) {
   const tabs = root.appendChild(el("div", { className: "match-tabs", attrs: { role: "tablist" } }));
   items.forEach((item) => {
     tabs.appendChild(createTab(item));
@@ -23,14 +24,11 @@ export function addTabs(root, items) {
   });
   tabs.addEventListener("click", (e) => {
     const tab = e.target.closest(".match-tab");
-    if (tab) selectTab(root, tab.dataset.target);
+    if (!tab) return;
+    selectTab(root, tab.dataset.target);
+    onSelect?.(tab.dataset.target);
   });
-  selectTab(root, items[0].target);
-}
-
-// Otvoren tab, npr. "info".
-export function getActiveTab(root) {
-  return root.querySelector(".match-tab.active").dataset.target;
+  selectTab(root, (items.find((item) => item.target === active) ?? items[0]).target);
 }
 
 export function selectTab(root, target) {

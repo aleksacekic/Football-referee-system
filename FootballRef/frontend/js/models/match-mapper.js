@@ -91,6 +91,30 @@ function toSide(team, events) {
   };
 }
 
+// Tok meca: dogadjaji oba tima redom, kako ih je server poredjao.
+function toTimeline({ home, away, events }) {
+  const members = new Map([...home.lineup, ...away.lineup].map((m) => [m.memberId, m]));
+  return events.map((e) => {
+    const type = e.secondYellow ? "SECOND_YELLOW" : e.type;
+    const { name, shirtNumber, staffRole } = members.get(e.memberId);
+    return {
+      phase: e.phase,
+      // autogol stoji na strani tima kome se racuna
+      side: (e.teamId === home.teamId) !== (e.type === "OWN_GOAL") ? "home" : "away",
+      type,
+      label: EVENT_LABELS[type],
+      when: e.minute === null ? "" : formatWhen(e),
+      memberId: e.memberId, // kod izmene: ko ulazi
+      name,
+      number: shirtNumber,
+      role: STAFF_ROLE_LABELS[staffRole],
+      swappedWith: members.get(e.relatedMemberId)?.name,
+      reason: e.reason, // napomena uz karton je duza, pa stoji samo kod igraca
+      score: e.scoreAfter && formatScore(e.scoreAfter),
+    };
+  });
+}
+
 const toTeam = (team, goals) => ({ name: team.name, short: team.shortName, logo: team.logo, goals });
 
 const formatScore = (score) => `${score.home}:${score.away}`;
@@ -142,6 +166,7 @@ export function toMatchDetails(match) {
     time,
     competition: match.competition,
     stadium: match.venue,
+    pageUrl: `/match.html?id=${match.id}`,
     mapUrl: toMapUrl(match.venue),
     calendarUrl: `/api/matches/${match.id}/calendar.ics`,
     round: match.round,
@@ -163,5 +188,6 @@ export function toMatchDetails(match) {
       home: toSide(match.home, match.events),
       away: toSide(match.away, match.events),
     },
+    timeline: toTimeline(match),
   };
 }

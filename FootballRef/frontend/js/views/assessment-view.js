@@ -3,6 +3,7 @@ import { confirmAction, confirmDelete, openModal } from "./modal-view.js";
 import { addTabs, selectTab } from "./tabs-view.js";
 import { DIFFICULTY_LABELS, findMissing, GENERAL } from "../models/assessment-model.js";
 import { formatDate } from "../models/dates.js";
+import { getDraft, removeDraft, setDraft } from "../models/drafts.js";
 
 // Prozor sa ocenom i izvestajem o jednom sudiji. Delegat ga popunjava, a kad ga posalje,
 // isti prozor je samo za citanje. Polja upisuju pravo u assessment, a cuva se ceo odjednom.
@@ -12,9 +13,6 @@ const RATINGS = [
   ["NEUTRAL", "0", "Neutral"],
   ["MINUS", "−", "Minus"],
 ];
-
-// Nesacuvane izmene po sudiji i mecu: slucajno zatvoren prozor ne sme da obrise dugacak tekst.
-const unsaved = new Map();
 
 function createField(label, control) {
   const field = el("label", { className: "form-field" });
@@ -59,7 +57,7 @@ function createDifficultyChoices(assessment) {
     const choice = choices.appendChild(el("label", { className: "choice" }));
     const input = choice.appendChild(el("input", { attrs: { type: "radio", name: "difficulty", value } }));
     input.checked = assessment.difficulty === value;
-    input.addEventListener("change", () => (assessment.difficulty = value));
+    input.addEventListener("input", () => (assessment.difficulty = value));
     choice.appendChild(el("span", { className: "choice-face", text: label }));
   });
   return group;
@@ -94,7 +92,7 @@ function createRatingChoices(item) {
     const attrs = { type: "radio", name: item.criterion, value, "aria-label": name };
     const input = choice.appendChild(el("input", { attrs }));
     input.checked = item.rating === value;
-    input.addEventListener("change", () => (item.rating = value));
+    input.addEventListener("input", () => (item.rating = value));
     choice.appendChild(el("span", { className: `choice-face rating--${value.toLowerCase()}`, text: symbol }));
   });
   return group;
@@ -208,11 +206,11 @@ function createPartPanel(part, assessment, onChange) {
 // assessment: iz loadAssessment. onSave(assessment, submit) — async; ako baci gresku, prozor
 // ostaje otvoren i prikazuje poruku.
 export function openAssessment(match, official, assessment, onSave) {
-  const key = `${match.id}-${official.userId}`;
+  const draftKey = `assessment-${match.id}-${official.userId}`;
   const { canEdit } = assessment;
-  const data = (canEdit && unsaved.get(key)) || assessment;
+  const data = (canEdit && getDraft(draftKey)) || assessment;
   const markUnsaved = () => {
-    unsaved.set(key, data);
+    setDraft(draftKey, data);
     statusEl.textContent = "";
     showError("");
   };
@@ -252,7 +250,7 @@ export function openAssessment(match, official, assessment, onSave) {
   addTabs(form, items);
   if (!canEdit) return;
 
-  form.addEventListener("input", markUnsaved);
+  form.addEventListener("input", markUnsaved); // posle polja, koja upisuju vrednost na isti dogadjaj
   const footer = form.appendChild(el("div", { className: "assessment-footer" }));
   const buttons = el("div", { className: "button-row" });
   const saveBtn = el("button", { className: "secondary-button", text: "Save draft", attrs: { type: "button" } });
@@ -261,11 +259,11 @@ export function openAssessment(match, official, assessment, onSave) {
   footer.append(errorEl, statusEl, buttons);
 
   async function save(submit) {
-    unsaved.delete(key); // sto se otkuca dok cuvanje traje, ponovo je nesacuvano
+    removeDraft(draftKey); // sto se otkuca dok cuvanje traje, ponovo je nesacuvano
     try {
       await onSave(data, submit);
     } catch (error) {
-      unsaved.set(key, data);
+      setDraft(draftKey, data);
       throw error;
     }
   }

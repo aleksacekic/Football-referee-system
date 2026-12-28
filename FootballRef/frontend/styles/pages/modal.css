@@ -1,4 +1,4 @@
-/* Svi modali i forme u modalu (detalji meca, akcije, tim iz tabele lige) */
+/* Svi modali i forme u modalu (akcije, zakljucavanje, tim iz tabele lige) */
 
 .modal-overlay {
   position: fixed;
@@ -13,7 +13,7 @@
   animation: modal-fade-in 0.12s ease;
 }
 
-/* forma preko detalja meca: pozadina je vec zatamnjena */
+/* prozor preko prozora (npr. pitanje pre brisanja): pozadina je vec zatamnjena */
 .modal-overlay + .modal-overlay {
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: none;
@@ -41,16 +41,6 @@
 
 .team-modal:focus {
   outline: none; /* fokus dobija ceo prozor, da rade Esc i Tab */
-}
-
-/* siri modal — detalji meca */
-.team-modal--wide {
-  max-width: 760px;
-}
-
-/* teren je na vrhu, pa dugme × dobija svoj red */
-.match-modal {
-  padding-top: 48px;
 }
 
 @keyframes modal-slide-up {

@@ -1,14 +1,20 @@
 import { openAssessment } from "./assessment-view.js";
-import { el, createGameStepButton } from "./common-view.js";
-import { createClock, createCrest, createEventBadge, createMatchState, createShirt } from "./football-view.js";
+import { el } from "./common-view.js";
+import {
+  createCalendarLink,
+  createClock,
+  createCrest,
+  createEventBadge,
+  createMapLink,
+  createMatchState,
+  createShirt,
+} from "./football-view.js";
 import { openLockMatch } from "./lock-match-view.js";
-import { openMemberActions } from "./member-actions-view.js";
-import { openModal } from "./modal-view.js";
-import { addTabs, getActiveTab, selectTab } from "./tabs-view.js";
+import { createTimeline } from "./match-timeline-view.js";
+import { addTabs } from "./tabs-view.js";
 import { formatDate, formatShortDate } from "../models/dates.js";
 
-// Detalji jednog meca: rezultat na terenu, sledeci korak, podaci, postave i sluzbena lica.
-// Isti prikaz koriste modal sa dashboard-a i kartice u tabovima "Scheduled" / "Past".
+// Stranica meca (match.html): rezultat na terenu, sledeci korak, podaci, postave i sluzbena lica.
 
 const PHASE_LABELS = { FIRST_HALF: "1st half", SECOND_HALF: "2nd half" };
 
@@ -40,34 +46,66 @@ function createScoreboard(match) {
   return board;
 }
 
-// Stadion otvara navigaciju, u novom tabu da mec ostane otvoren.
-export function createMapLink(match, text = match.stadium) {
-  return el("a", {
-    className: "action-link",
-    text,
-    attrs: { href: match.mapUrl, target: "_blank", rel: "noopener", title: "Open in Google Maps" },
-  });
-}
-
-export function createCalendarLink(match) {
-  return el("a", {
-    className: "action-link",
-    text: "Add to calendar",
-    attrs: { href: match.calendarUrl, download: "" },
-  });
-}
-
-// Zapisnik zakljucanog meca. Na racunaru je dugme sa natpisom u Info tabu, a na telefonu
-// samo ikonica u gornjem desnom uglu, vidljiva iz svakog taba (vidi match.css).
-function createReportLink(match, className) {
+// Zapisnik zakljucanog meca, u gornjem desnom uglu stranice: na racunaru dugme sa natpisom,
+// a na telefonu samo ikonica (vidi match.css).
+function createReportLink(match) {
   const text = "Match report (PDF)";
   const link = el("a", {
-    className: `report-link ${className}`,
+    className: "report-link",
     attrs: { href: match.reportUrl, download: "", "aria-label": text, title: "Download the match report" },
   });
   link.appendChild(el("span", { className: "pdf-icon", attrs: { "aria-hidden": "true" } }));
   link.appendChild(el("span", { className: "report-link-text", text }));
   return link;
+}
+
+// Natpisi za sledeci korak sudije (nextStep sa servera).
+const GAME_STEP_LABELS = {
+  START_FIRST_HALF: "START GAME",
+  END_FIRST_HALF: "END 1st HALF",
+  START_SECOND_HALF: "START 2nd HALF",
+  END_GAME: "END GAME",
+  LOCK: "LOCK MATCH AS PLAYED",
+};
+
+// Posle koraka na isto mesto dolazi dugme za naredni, pa ga dupli dodir ne sme pogoditi.
+const STEP_PAUSE_MS = 1000;
+let stepRunning = false; // i dok se posle koraka crta nova stranica
+
+// Dugme za sledeci korak meca. Vraca null ako nema koraka ili korisnik nema dozvolu.
+function createGameStepButton(match, onGameStep) {
+  if (!match.canRunNextStep) return null;
+  const step = match.nextGameStep;
+
+  const wrap = el("div", { className: "game-step" });
+  const button = wrap.appendChild(
+    el("button", { className: "start-game-button", text: GAME_STEP_LABELS[step], attrs: { type: "button" } })
+  );
+  const errorEl = wrap.appendChild(el("p", { className: "form-error", attrs: { role: "alert", hidden: "" } }));
+
+  if (stepRunning) {
+    button.disabled = true;
+    setTimeout(() => (button.disabled = false), STEP_PAUSE_MS);
+  }
+
+  button.addEventListener("click", async () => {
+    if (step === "LOCK") {
+      openLockMatch(match, (note) => onGameStep(step, note));
+      return;
+    }
+    button.disabled = stepRunning = true;
+    errorEl.hidden = true;
+    try {
+      await onGameStep(step);
+    } catch (error) {
+      errorEl.textContent = error.message;
+      errorEl.hidden = false;
+      button.disabled = false;
+    } finally {
+      stepRunning = false;
+    }
+  });
+  return wrap;
 }
 
 // Ime zove broj; bez broja (nije upisan ili je to sam korisnik) ostaje obican tekst.
@@ -132,8 +170,8 @@ function createAssessmentCell(match, official, { onLoadAssessment, onSaveAssessm
     button.disabled = true;
     errorEl.hidden = true;
     try {
-      const loaded = await onLoadAssessment(match.id, official.userId);
-      openAssessment(match, official, loaded, (data, submit) => onSaveAssessment(match.id, official.userId, data, submit));
+      const loaded = await onLoadAssessment(official.userId);
+      openAssessment(match, official, loaded, (data, submit) => onSaveAssessment(official.userId, data, submit));
     } catch (error) {
       errorEl.textContent = error.message;
       errorEl.hidden = false;
@@ -155,7 +193,7 @@ function createOfficialsPanel(match, callbacks) {
     main.appendChild(el("span", { className: "member-detail", text: official.role }));
 
     if (official.canEditMileage) {
-      row.appendChild(createMileageForm(official, (kilometers) => callbacks.onSaveMileage(match.id, kilometers)));
+      row.appendChild(createMileageForm(official, callbacks.onSaveMileage));
     } else if (official.mileage) {
       const { kilometers, amount } = official.mileage;
       row.appendChild(el("span", { className: "official-mileage", text: `${kilometers} km, ${amount}` }));
@@ -189,7 +227,8 @@ function createInfoPanel(match) {
   if (match.status === "SCHEDULED") {
     panel.appendChild(el("p", { className: "match-links" })).appendChild(createCalendarLink(match));
   }
-  if (match.status === "PLAYED") panel.appendChild(createReportLink(match, "report-link--button"));
+  const timeline = createTimeline(match);
+  if (timeline) panel.appendChild(timeline);
 
   const table = el("table", { className: "match-phases" });
   const head = el("tr");
@@ -220,7 +259,7 @@ function createInfoPanel(match) {
 }
 
 // Jedan red: dres (ili uloga u stabu), ime, dogadjaji. Ako korisnik sme da menja mec,
-// red je dugme; klik hvata onaj ko prikazuje detalje (data-member-id).
+// red je dugme; klik hvata renderMatchPage (data-member-id).
 function createMemberRow(member, team, canEdit) {
   const row = el(canEdit ? "button" : "div", {
     className: OFF_PITCH.includes(member.state) ? "member member--off" : "member",
@@ -241,7 +280,7 @@ function createMemberRow(member, team, canEdit) {
 }
 
 function createLineupPanel(match, side) {
-  const panel = el("div");
+  const panel = el("div", { className: "lineups" });
   const { starting, substitutes, officials } = match.players[side];
   [
     ["Starting lineup", starting],
@@ -262,66 +301,54 @@ function createLineupPanel(match, side) {
   return panel;
 }
 
-// callbacks (async; ako bace gresku, poruka se ispise na mestu gde je korisnik kliknuo):
-//   onGameStep(matchId, step, note) — vidi createGameStepButton; note samo uz LOCK
-//   onSaveMileage(matchId, kilometers)
-//   onLoadAssessment(matchId, userId), onSaveAssessment(matchId, userId, assessment, submit)
-export function createMatchDetails(match, callbacks) {
-  const { onGameStep } = callbacks;
-  const root = el("div", { className: "match-details", attrs: { "data-match-id": String(match.id) } });
-  root.appendChild(createScoreboard(match));
-  if (match.status === "PLAYED") root.appendChild(createReportLink(match, "report-link--icon"));
+// Traka sa tabovima ostaje na vrhu ekrana dok se skroluje; tada nov tab pocinje od svog vrha.
+function scrollToPanelTop(root) {
+  const panelTop = root.querySelector(".match-panel:not([hidden])").getBoundingClientRect().top;
+  const covered = root.querySelector(".match-tabs").offsetHeight - panelTop;
+  if (covered > 0) window.scrollBy(0, -covered);
+}
 
+// Crta celu stranicu. activeTab: otvoren tab, npr. "info".
+// onTabChange(tab), onMemberClick(memberId) — klik na igraca, samo ako korisnik sme da menja mec
+// Ostalo je async; ako baci gresku, poruka se ispise na mestu gde je korisnik kliknuo:
+//   onGameStep(step, note) — note samo uz LOCK
+//   onSaveMileage(kilometers)
+//   onLoadAssessment(userId), onSaveAssessment(userId, assessment, submit)
+export function renderMatchPage(match, { activeTab, onTabChange, onMemberClick, ...callbacks }) {
+  const { home, away, score } = match.teams;
+  const result = match.status === "SCHEDULED" ? "-" : score;
+  document.title = `${home.name} ${result} ${away.name}`;
+  document.getElementById("matchTitle").textContent = `${match.competition}, round ${match.round}`;
+  document.getElementById("matchReport").replaceChildren(...(match.status === "PLAYED" ? [createReportLink(match)] : []));
+
+  const root = el("div", { className: "match-details" });
+  root.appendChild(createScoreboard(match));
   // Odmah ispod rezultata, da sudija na telefonu ne mora da skroluje do njega.
-  const stepButton = createGameStepButton(match, (matchId, step) =>
-    step === "LOCK" ? openLockMatch(match, (note) => onGameStep(matchId, step, note)) : onGameStep(matchId, step)
-  );
+  const stepButton = createGameStepButton(match, callbacks.onGameStep);
   if (stepButton) root.appendChild(stepButton);
 
-  const { home, away } = match.teams;
-  addTabs(root, [
+  const tabs = [
     { target: "info", label: "Info", content: createInfoPanel(match) },
     { target: "home", label: home.name, shortLabel: home.short, content: createLineupPanel(match, "home") },
     { target: "away", label: away.name, shortLabel: away.short, content: createLineupPanel(match, "away") },
     { target: "officials", label: "Referee", content: createOfficialsPanel(match, callbacks) },
-  ]);
-  return root;
+  ];
+  addTabs(root, tabs, {
+    active: activeTab,
+    onSelect(tab) {
+      scrollToPanelTop(root);
+      onTabChange(tab);
+    },
+  });
+
+  root.addEventListener("click", (e) => {
+    const member = e.target.closest("button[data-member-id]");
+    if (member) onMemberClick(Number(member.dataset.memberId));
+  });
+  document.getElementById("match").replaceChildren(root);
 }
 
-// eventActions: { onAdd, onEdit, onDelete }, vidi openMemberActions; callbacks: vidi createMatchDetails.
-export function showMatchDetailsModal(match, eventActions, callbacks) {
-  const { modal, close } = openModal(`${match.teams.home.name} - ${match.teams.away.name}`, {
-    className: "team-modal--wide match-modal",
-  });
-
-  // Posle koraka meca modal se zatvara, a controller osvezava sve prikaze.
-  const buildDetails = (m) =>
-    createMatchDetails(m, {
-      ...callbacks,
-      onGameStep: async (...args) => {
-        await callbacks.onGameStep(...args);
-        close();
-      },
-      onSaveMileage: thenRedraw(callbacks.onSaveMileage),
-      onSaveAssessment: thenRedraw(callbacks.onSaveAssessment),
-    });
-
-  // Posle svake akcije crtamo sve ponovo iz podataka, a otvoren tab ostaje.
-  const thenRedraw = (action) => async (...args) => {
-    current = await action(...args);
-    const fresh = buildDetails(current);
-    selectTab(fresh, getActiveTab(details));
-    details.replaceWith(fresh);
-    details = fresh;
-    return current;
-  };
-
-  let current = match;
-  let details = modal.appendChild(buildDetails(current));
-  const actions = Object.fromEntries(Object.entries(eventActions).map(([name, fn]) => [name, thenRedraw(fn)]));
-
-  modal.addEventListener("click", (e) => {
-    const member = e.target.closest("[data-member-id]");
-    if (member && current.canEdit) openMemberActions(current, Number(member.dataset.memberId), actions);
-  });
+// Mec nije ucitan: poruka umesto sadrzaja, a Back i dalje radi.
+export function renderMatchError(message) {
+  document.getElementById("match").replaceChildren(el("p", { className: "empty-text", text: message, attrs: { role: "alert" } }));
 }

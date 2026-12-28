@@ -1,120 +1,73 @@
-/* Mec: red u listi, kartica u tabovima, detalji meca (i u modalu) */
+/* Stranica meca (match.html) */
 
-/* ---------- red meca ---------- */
-.fixture {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 4px 12px;
-  text-align: left;
+:root {
+  color-scheme: dark; /* tamne liste i trake za skrolovanje */
+}
+
+body {
+  background: var(--bg-app);
   color: var(--text-primary);
 }
 
-.fixture-when {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
+.match-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 24px calc(40px + var(--safe-bottom));
 }
 
-.fixture-when time {
-  font-weight: 600;
-}
-
-.fixture-date {
-  white-space: nowrap;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.fixture-teams {
+/* ---------- traka na vrhu: nazad, takmicenje, zapisnik ---------- */
+.match-bar {
   display: grid;
-  gap: 6px;
-}
-
-.fixture-team {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.fixture-team--lost {
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-
-.fixture-name {
-  flex: 1;
-  min-width: 0;
-}
-
-.fixture-goals {
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.fixture-meta {
-  grid-column: 2;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-/* ---------- kartica u tabovima "Scheduled" / "Past" ---------- */
-.match-card {
-  max-width: 900px;
-  margin: 0 auto 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.match-card--open {
-  border-color: var(--border-default);
-}
-
-.match-card-toggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 12px;
+  grid-template-columns: 1fr auto 1fr; /* naslov je na sredini i kad zapisnika nema */
   align-items: center;
   gap: 16px;
-  width: 100%;
-  padding: 14px 18px;
-  background: none;
-  border: none;
+  min-height: 72px;
 }
 
-.match-card-toggle:hover {
-  background: var(--bg-surface-raised);
+.match-bar h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
 }
 
-/* strelica: dole = zatvoreno, gore = otvoreno */
-.match-card-toggle::after {
-  content: "";
-  width: 9px;
-  height: 9px;
-  border: solid var(--text-secondary);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-3px) rotate(45deg);
-  transition: transform 0.15s ease;
+.match-bar .action-link {
+  justify-self: start;
+  font-weight: 600;
 }
 
-.match-card--open .match-card-toggle::after {
-  transform: translateY(2px) rotate(225deg);
+#matchReport {
+  justify-self: end;
 }
 
-.match-card .match-details {
-  padding: 4px 18px 18px;
+.report-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 12px;
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.match-card-toggle:focus-visible,
-.match-item:focus-visible,
-.match-tab:focus-visible,
-.member:focus-visible {
+.report-link:hover {
+  background: var(--accent-primary-dark);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.report-link:focus-visible {
   outline: 2px solid var(--accent-primary);
-  outline-offset: -2px;
+  outline-offset: 2px;
+}
+
+.report-link .pdf-icon {
+  width: 21px;
+  height: 26px;
 }
 
 /* ---------- rezultat na terenu ---------- */
@@ -214,6 +167,14 @@
   border-bottom: 1px solid var(--border-default);
 }
 
+/* na stranici meca ostaje na vrhu ekrana dok se skroluje postava */
+.match-details > .match-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-app);
+}
+
 .match-tab {
   flex: 0 1 auto;
   min-width: 0;
@@ -231,6 +192,12 @@
 
 .match-tab-short {
   display: none;
+}
+
+.match-tab:focus-visible,
+.member:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
 }
 
 .match-tab:hover {
@@ -258,19 +225,6 @@
 
 .match-facts dd {
   margin: 0;
-}
-
-/* mapa, telefon, kalendar: vise prostora za prst nego sto se vidi */
-.action-link {
-  display: inline-block;
-  padding: 10px 0;
-  color: #7db7f5;
-  text-decoration: none;
-}
-
-.action-link:hover {
-  color: #a9d0fa;
-  text-decoration: underline;
 }
 
 .match-facts .action-link {
@@ -305,44 +259,116 @@
   text-align: left;
 }
 
-/* ---------- zapisnik (PDF): dugme na racunaru, ikonica u uglu na telefonu ---------- */
-.match-details {
-  position: relative;
+/* ---------- tok meca: domacin levo, minut na sredini, gost desno ---------- */
+.timeline {
+  margin-bottom: 24px;
 }
 
-.report-link:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
+.timeline h5 {
+  margin: 12px 0 4px;
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-align: center;
+  color: var(--text-secondary);
 }
 
-.report-link--button {
-  display: inline-flex;
+/* sredisnja linija terena se nastavlja kroz minute */
+.timeline ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: linear-gradient(var(--border-default), var(--border-default)) center / 2px 100% no-repeat;
+}
+
+.timeline-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  align-items: center;
+}
+
+.timeline-time {
+  grid-area: 1 / 2;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  padding: 4px 6px;
+  background: var(--bg-app); /* prekida liniju */
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-score {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.timeline-main {
+  grid-area: 1 / 3;
+  display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 18px;
-  padding: 8px 16px 8px 12px;
+  min-width: 0;
+  min-height: 48px; /* dovoljno za prst */
+  padding: 6px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+/* domacin: ikonica je uvek do minuta, a tekst ide ka ivici */
+.timeline-event--home .timeline-main {
+  grid-column: 1;
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+button.timeline-main:hover {
   background: var(--bg-surface-hover);
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
+}
+
+button.timeline-main:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+.timeline-main .event-icon {
+  margin: 0 3px;
+}
+
+.timeline-main .event-icon--substitution {
+  margin: 0;
+}
+
+.timeline-main .event-icon--yellow-card,
+.timeline-main .event-icon--red-card {
+  margin: 0 5px; /* sve ikonice u istoj koloni */
+}
+
+.timeline-text {
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.timeline-name {
   font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.report-link--button:hover {
-  background: var(--accent-primary-dark);
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
+.timeline-number {
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
-.report-link--button .pdf-icon {
-  width: 21px;
-  height: 26px;
-}
-
-.report-link--icon {
-  display: none;
+.timeline-detail {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
 /* ---------- sudije i delegat ---------- */
@@ -464,100 +490,10 @@
   margin: 0;
 }
 
-/* ---------- statistika sezone iznad odigranih meceva ---------- */
-.season-statistics-root {
-  max-width: 900px;
-  margin: 1rem auto 0;
-  padding: 14px 18px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-}
-
-.season-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 32px;
-  margin-bottom: 8px;
-}
-
-.season-header h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.season-header select {
-  height: 40px;
-  padding: 0 8px;
-  background: var(--bg-surface-hover);
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  color: var(--text-primary);
-}
-
-.season-figures {
-  display: grid;
-  grid-template-columns: 2fr 1.4fr 1fr 1fr 1fr;
-  gap: 14px 16px;
-  margin: 0;
-}
-
-.season-figures dt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-
-.season-figures dd {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.season-figures .season-detail {
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-
-.season-table {
-  width: 100%;
-  font-variant-numeric: tabular-nums;
-}
-
-.season-table th,
-.season-table td {
-  padding: 8px 0 8px 10px;
-  border-top: 1px solid var(--border-subtle);
-  text-align: right;
-}
-
-.season-table td {
-  white-space: nowrap; /* na telefonu se lomi ime, a ne iznos */
-}
-
-.season-table th:first-child {
-  padding-left: 0;
-  text-align: left;
-  font-weight: 600;
-}
-
-.season-table thead th {
-  border-top: none;
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-
 /* ---------- postava ---------- */
-.lineup + .lineup {
-  margin-top: 20px;
+.lineups {
+  display: grid;
+  gap: 20px;
 }
 
 .lineup h4 {
@@ -623,81 +559,84 @@ button.member:hover {
   max-width: 45%;
 }
 
-.empty-text {
-  margin: 0;
-  color: var(--text-secondary);
-}
+/* ---------- racunar ---------- */
+@media (min-width: 761px) {
+  .scoreboard {
+    grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
+    min-height: 240px;
+    font-size: 1.25rem;
+  }
 
-.tab-pane .empty-text {
-  text-align: center;
-}
+  .scoreboard .crest {
+    --crest-size: 84px;
+  }
 
-#matches-panel .empty-text {
-  text-align: left;
+  .scoreboard-center {
+    width: 176px;
+    height: 176px;
+  }
+
+  .scoreboard-score {
+    font-size: 3.2rem;
+  }
+
+  .scoreboard-clock {
+    font-size: 1.2rem;
+  }
+
+  .start-game-button {
+    display: block;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  /* startna postava levo, rezerve i strucni stab desno */
+  .lineups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: 40px;
+  }
+
+  .lineup:first-child {
+    grid-row: 1 / span 2;
+  }
 }
 
 /* ---------- telefon ---------- */
 @media (max-width: 760px) {
-  .scoreboard {
-    grid-template-columns: minmax(0, 1fr) 108px minmax(0, 1fr);
-    min-height: 136px;
-    padding: 12px 6px;
+  .match-page {
+    padding: 0 16px calc(32px + var(--safe-bottom));
   }
 
-  .scoreboard-center {
-    width: 108px;
-    height: 108px;
+  .match-bar {
+    grid-template-columns: 56px minmax(0, 1fr) 56px;
+    gap: 8px;
+    min-height: 60px;
   }
 
-  .scoreboard-score {
-    font-size: 1.7rem;
+  .match-bar h1 {
+    font-size: 0.9rem;
+    line-height: 1.3;
   }
 
-  .scoreboard-team {
-    font-size: 0.95rem;
+  /* samo ikonica, sa dovoljno mesta za prst */
+  .report-link {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -8px;
+    padding: 0;
+    background: none;
+    border: none;
   }
 
-  .scoreboard .crest {
-    --crest-size: 44px;
+  .report-link .pdf-icon {
+    width: 26px;
+    height: 32px;
   }
 
-  .match-card-toggle {
-    padding: 12px;
-    gap: 10px;
-  }
-
-  .season-statistics-root {
-    margin: 1rem 1rem 0;
-    padding: 12px;
-  }
-
-  /* mecevi i kilometraza u prvom redu, tri manja broja u drugom */
-  .season-figures {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .season-figures > div {
-    grid-column: span 2;
-  }
-
-  .season-figures > div:nth-child(-n + 2) {
-    grid-column: span 3;
-  }
-
-  .match-card .match-details {
-    padding: 4px 12px 14px;
-  }
-
-  /* cetiri jednaka taba; puna imena timova su vec iznad, na terenu */
-  .match-tab {
-    flex: 1;
-    padding: 12px 4px;
-    font-size: 0.95rem;
-  }
-
-  .match-tab-full,
-  .report-link--button,
-  .report-link--icon .report-link-text {
+  .report-link-text,
+  .match-tab-full {
     display: none;
   }
 
@@ -705,25 +644,46 @@ button.member:hover {
     display: inline;
   }
 
-  .report-link--icon {
-    position: absolute;
-    top: 6px;
-    right: 13px;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 44px;
+  /* teren od ivice do ivice ekrana */
+  .scoreboard {
+    grid-template-columns: minmax(0, 1fr) 124px minmax(0, 1fr);
+    min-height: 176px;
+    margin: 0 -16px;
+    padding: 16px 8px;
+    border-radius: 0;
   }
 
-  /* u prozoru: pored dugmeta × */
-  .match-modal .report-link--icon {
-    top: -42px;
-    right: 34px;
-    width: 44px;
+  .scoreboard-center {
+    width: 124px;
+    height: 124px;
+  }
+
+  /* cetiri jednaka taba; puna imena timova su vec iznad, na terenu */
+  .match-details > .match-tabs > .match-tab {
+    flex: 1;
+    padding: 13px 4px;
   }
 
   .official .mileage-form {
     flex-basis: 100%;
+  }
+
+  /* sto vise mesta za imena */
+  .timeline-event {
+    grid-template-columns: minmax(0, 1fr) 50px minmax(0, 1fr);
+  }
+
+  .timeline-time {
+    padding: 4px 2px;
+  }
+
+  .timeline-main {
+    gap: 5px;
+    padding: 6px 2px;
+  }
+
+  .timeline-name {
+    font-size: 0.95rem;
   }
 
   .match-facts {
