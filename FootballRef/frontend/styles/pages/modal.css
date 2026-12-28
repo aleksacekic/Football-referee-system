@@ -380,11 +380,13 @@
   gap: 10px;
 }
 
-/* dugacka forma na telefonu: dugmad ostaju vidljiva dok se skroluje */
+/* dugacka forma na telefonu: dugmad ostaju vidljiva dok se skroluje.
+   18px je padding prozora; pokriva se, da polja ne vire ispod dugmadi */
 .team-modal__form .button-row {
   position: sticky;
-  bottom: 0;
-  padding: 8px 0;
+  bottom: -18px;
+  margin-bottom: -18px;
+  padding: 8px 0 18px;
   background: var(--bg-surface-raised);
 }
 
@@ -446,6 +448,21 @@
   margin: 8px 0 0;
   color: var(--status-live);
   font-size: 0.9rem;
+}
+
+/* zakljucavanje meca: rezultat koji ide u zapisnik */
+.lock-result {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* upozorenje pre cuvanja (npr. drugi zuti) */
+.form-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--card-yellow);
+  background: var(--bg-surface);
+  font-size: 0.95rem;
 }
 
 /* greska na nivou stranice (npr. server nije dostupan) */

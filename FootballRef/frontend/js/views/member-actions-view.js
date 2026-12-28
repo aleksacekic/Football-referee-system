@@ -59,7 +59,7 @@ export function openMemberActions(matchDetails, memberId, actions) {
   const show = (...nodes) => {
     content.replaceChildren(...nodes);
     modal.scrollTop = 0;
-    content.querySelector("form input").focus({ preventScroll: true });
+    (content.querySelector("form input") ?? modal).focus({ preventScroll: true });
   };
   const title = (text) => el("h4", { text });
 
@@ -83,7 +83,8 @@ export function openMemberActions(matchDetails, memberId, actions) {
         createActionRow(event, { onEdit: () => showEdit(member, event), onDelete: () => askDelete(member, event) })
       )
     );
-    show(title("Added actions"), list, title("Add action"), form);
+    const add = form ? [title("Add action"), form] : [el("p", { text: "Sent off, so no new actions can be added." })];
+    show(title("Added actions"), list, ...add);
   }
 
   function showEdit(member, event) {

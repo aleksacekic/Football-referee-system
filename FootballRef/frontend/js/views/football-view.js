@@ -1,4 +1,5 @@
 import { el } from "./common-view.js";
+import { getClock } from "../models/match-clock.js";
 
 // Mali fudbalski elementi koje dele mecevi, kalendar, tabela i stranica kluba:
 // grb, dres sa brojem, stanje meca i ikonice dogadjaja. Izgled je u football.css.
@@ -51,6 +52,25 @@ export function createShirt(short, number) {
   return shirt;
 }
 
+// Satovi na stranici: jedan tajmer osvezava sve koji su trenutno prikazani.
+const clockTicks = new WeakMap();
+let clockTimer = null;
+
+// format(clock) -> tekst; clock je null kad sat vise nema smisla, vidi getClock.
+export function createClock(match, format, className = "") {
+  const node = el("span", { className: `match-clock ${className}` });
+  const tick = () => {
+    node.textContent = format(getClock(match));
+  };
+  tick();
+  clockTicks.set(node, tick);
+  clockTimer ??= setInterval(
+    () => document.querySelectorAll(".match-clock").forEach((clock) => clockTicks.get(clock)?.()),
+    1000
+  );
+  return node;
+}
+
 const LIVE_STATE_LABELS = {
   END_FIRST_HALF: "1st half",
   START_SECOND_HALF: "Half-time",
@@ -58,14 +78,18 @@ const LIVE_STATE_LABELS = {
   LOCK: "Not locked",
 };
 
-// "1st half", "Half-time", "Full time"... Zakazan mec nema stanje (null).
-export function createMatchState(match) {
+// "24'", "Half-time", "Full time"... Zakazan mec nema stanje (null).
+// showMinute: false ispisuje "1st half" umesto minuta, tamo gde sat vec stoji pored.
+export function createMatchState(match, { showMinute = true } = {}) {
   if (match.status === "SCHEDULED") return null;
-  const live = match.status === "LIVE";
-  return el("span", {
-    className: live ? "match-state match-state--live" : "match-state",
-    text: live ? LIVE_STATE_LABELS[match.nextGameStep] : "Full time",
-  });
+  if (match.status === "PLAYED") return el("span", { className: "match-state", text: "Full time" });
+
+  const label = LIVE_STATE_LABELS[match.nextGameStep];
+  const className = "match-state match-state--live";
+  if (!showMinute || !match.runningHalf) return el("span", { className, text: label });
+  const state = el("span", { className });
+  state.appendChild(createClock(match, (clock) => clock?.label ?? label));
+  return state;
 }
 
 // Dogadjaji koji dele istu ikonicu razlikuju se kratkim dodatkom.

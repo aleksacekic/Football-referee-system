@@ -147,17 +147,11 @@
         aria-labelledby="tab-dashboard"
       >
         <!-- ovde stavi ceo tvoj dashboard layout (kalendar + matches panel) -->
-        <div class="container-fluid mt-3 px-3">
-          <div class="row g-3">
-            <div class="col-12 col-lg-7">
-              <div id="calendar-wrapper"><div id="calendar"></div></div>
-            </div>
-            <div class="col-12 col-lg-5">
-              <div id="matches-panel">
-                <!-- PREBACENO U JS -->
-              </div>
-            </div>
-          </div>
+        <!-- raspored je u dashboard.css; #next-match i #matches-panel crta matches-view.js -->
+        <div class="dashboard-grid mt-3 px-3">
+          <section id="next-match" hidden></section>
+          <div id="calendar-wrapper"><div id="calendar"></div></div>
+          <div id="matches-panel"></div>
         </div>
       </div>
 
@@ -180,6 +174,8 @@
         role="tabpanel"
         aria-labelledby="tab-past"
       >
+        <!-- crta statistics-view.js -->
+        <section class="season-statistics-root" aria-label="Season statistics" hidden></section>
         <div class="p-3 past-matches-root"></div>
       </div>
 

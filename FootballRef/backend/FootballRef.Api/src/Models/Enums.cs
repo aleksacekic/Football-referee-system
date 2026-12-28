@@ -4,7 +4,7 @@ namespace FootballRef.Api.Models;
 
 public enum UserRole { Admin, Referee, Delegate, ClubRepresentative }
 
-public enum TeamCategory { Senior, Youth, Cadet, Pioneer }
+public enum TeamCategory { Senior, Youth, Cadet, Pioneer, Petlic }
 
 public enum MemberType { Player, Staff }
 

@@ -1,5 +1,6 @@
 import { el } from "./common-view.js";
 import { createEventIcon } from "./football-view.js";
+import { getClock } from "../models/match-clock.js";
 import { EVENT_LABELS } from "../models/match-mapper.js";
 
 // Forma za dodavanje i izmenu dogadjaja na mecu (gol, karton, izmena...).
@@ -17,27 +18,26 @@ const CARD_REASONS = [
   "Misconduct",
 ];
 
-const HALVES = {
-  FIRST_HALF: { label: "1st half", min: 1, max: 45 },
-  SECOND_HALF: { label: "2nd half", min: 46, max: 90 },
-};
-
 const isCard = (type) => type === "YELLOW_CARD" || type === "RED_CARD";
 
 const PHASE_LABELS = {
   BEFORE_MATCH: "Before match",
-  FIRST_HALF: HALVES.FIRST_HALF.label,
-  SECOND_HALF: HALVES.SECOND_HALF.label,
+  FIRST_HALF: "1st half",
+  SECOND_HALF: "2nd half",
   AFTER_MATCH: "After match",
 };
 
 const hasEvent = (events, type) => events.some((e) => e.type === type);
+const countYellows = (events) => events.filter((e) => e.raw.type === "YELLOW_CARD").length;
+const isSentOff = (events) => hasEvent(events, "RED_CARD") || countYellows(events) > 1;
 
 // Akcije koje clan tima moze da dobije, ako su events njegovi (ostali) dogadjaji.
 function getActions(member, events, matchStarted) {
-  const sentOff = hasEvent(events, "RED_CARD");
-  // Kartone mogu dobiti i igraci i sluzbena lica tima, i pre i posle meca; crveni samo jednom.
-  const cards = sentOff ? ["YELLOW_CARD"] : ["YELLOW_CARD", "RED_CARD"];
+  const sentOff = isSentOff(events);
+  // Kartone mogu dobiti i igraci i sluzbena lica tima, i pre i posle meca.
+  // Iskljucenom moze da se doda samo zaboravljen zuti pre crvenog.
+  const forgottenYellow = countYellows(events) === 0 ? ["YELLOW_CARD"] : [];
+  const cards = sentOff ? forgottenYellow : ["YELLOW_CARD", "RED_CARD"];
   if (member.lineupRole === "STAFF" || !matchStarted) return cards;
 
   // Gol i penal samo za onog ko je bio na terenu; igrac sa klupe moze samo da udje.
@@ -49,7 +49,7 @@ function isOnPitch(member, events) {
   return (
     (member.lineupRole === "STARTER" || hasEvent(events, "SUB_IN")) &&
     !hasEvent(events, "SUB_OUT") &&
-    !hasEvent(events, "RED_CARD")
+    !isSentOff(events)
   );
 }
 
@@ -83,11 +83,17 @@ function createChoice(name, value, text, { icon, checked }) {
 
 // member: na koga je korisnik kliknuo. event: dogadjaj koji se menja (sa servera); bez njega se dodaje nov.
 // onSubmit(event) — async; ako baci gresku, poruka se ispise u formi.
+// Vraca null ako clan tima ne moze da dobije nijednu novu akciju (iskljucen).
 export function createActionForm(match, side, member, { event = null, onSubmit, onCancel }) {
   const { starting, substitutes, officials } = match.players[side];
   const players = [...starting, ...substitutes];
   const startedHalves = match.matchTimes.map((t) => t.phase);
   const matchEnded = match.nextGameStep === "LOCK";
+  const { halfLength } = match;
+  const halves = {
+    FIRST_HALF: { min: 1, max: halfLength },
+    SECOND_HALF: { min: halfLength + 1, max: 2 * halfLength },
+  };
 
   // Dogadjaj koji se menja ne racuna se u ono sto je igrac vec dobio, a ono sto je
   // u njemu vec upisano uvek ostaje u ponudi.
@@ -99,6 +105,7 @@ export function createActionForm(match, side, member, { event = null, onSubmit, 
     );
     return m.id === event?.memberId && !actions.includes(event.type) ? [event.type, ...actions] : actions;
   };
+  if (!event && actionsOf(member).length === 0) return null;
 
   // ---------- polja ----------
   const actionChoices = el("div", {
@@ -137,6 +144,7 @@ export function createActionForm(match, side, member, { event = null, onSubmit, 
   const subOffField = field("Player going off", subOffSelect);
   const noteField = field("Description", noteInput);
 
+  const secondYellowEl = el("p", { className: "form-warning", attrs: { role: "status" } });
   const errorEl = el("p", { className: "form-error", attrs: { role: "alert", hidden: "" } });
   const submitBtn = el("button", { className: "submit-button", attrs: { type: "submit" } });
   const buttons = el("div", { className: "button-row" });
@@ -148,7 +156,9 @@ export function createActionForm(match, side, member, { event = null, onSubmit, 
   buttons.appendChild(submitBtn);
 
   const form = el("form", { className: "team-modal__form" });
-  form.append(actionChoices, memberField, subOffField, phaseChoices, minuteRow, reasonField, noteField, errorEl, buttons);
+  form.append(
+    actionChoices, memberField, secondYellowEl, subOffField, phaseChoices, minuteRow, reasonField, noteField, errorEl, buttons
+  );
 
   const getChoice = (name) => form.querySelector(`[name="${name}"]:checked`)?.value;
 
@@ -185,7 +195,9 @@ export function createActionForm(match, side, member, { event = null, onSubmit, 
   // Prikazuje samo polja koja imaju smisla za izabranu akciju.
   function updateVisibility() {
     const type = getChoice("type");
-    const half = HALVES[getChoice("phase")];
+    const half = halves[getChoice("phase")];
+    const member = selectedMember();
+    const secondYellow = type === "YELLOW_CARD" && countYellows(otherEvents(member)) === 1;
 
     reasonField.hidden = !isCard(type);
     noteField.hidden = !isCard(type);
@@ -197,12 +209,24 @@ export function createActionForm(match, side, member, { event = null, onSubmit, 
       minuteInput.max = half.max;
       minuteInput.placeholder = `${half.min} to ${half.max}`;
     }
-    // Nadoknada postoji samo u poslednjem minutu poluvremena (45+ ili 90+).
+    // Nadoknada postoji samo u poslednjem minutu poluvremena (npr. 45+ ili 90+).
     addedField.hidden = !half || Number(minuteInput.value) !== half.max;
     if (addedField.hidden) addedInput.value = "";
 
     memberField.firstChild.textContent = type === "SUBSTITUTION" ? "Player coming on" : "Player";
-    submitBtn.textContent = event ? "Save changes" : `Add ${EVENT_LABELS[type].toLowerCase()}`;
+    secondYellowEl.hidden = !secondYellow;
+    secondYellowEl.textContent = secondYellow ? `Second yellow card: ${member.name} will be sent off.` : "";
+    const label = EVENT_LABELS[secondYellow ? "SECOND_YELLOW" : type].toLowerCase();
+    submitBtn.textContent = event ? "Save changes" : `Add ${label}`;
+  }
+
+  // Nova akcija dobija minut sa sata; u poluvremenu koje ne traje minut ostaje prazan.
+  function fillMinute() {
+    const running = !event && match.runningHalf?.phase === getChoice("phase");
+    const clock = running ? getClock(match) : null;
+    minuteInput.value = clock?.minute ?? "";
+    updateVisibility(); // pre nadoknade: skriveno polje za nadoknadu se prazni
+    addedInput.value = clock?.addedMinute ?? "";
   }
 
   actionChoices.addEventListener("change", () => {
@@ -215,7 +239,12 @@ export function createActionForm(match, side, member, { event = null, onSubmit, 
     updatePhases();
     updateVisibility();
   });
-  phaseChoices.addEventListener("change", updateVisibility);
+  phaseChoices.addEventListener("change", () => {
+    const half = halves[getChoice("phase")];
+    const minute = Number(minuteInput.value);
+    if (half && (minute < half.min || minute > half.max)) fillMinute();
+    updateVisibility();
+  });
   minuteInput.addEventListener("input", updateVisibility);
 
   // ---------- pocetne vrednosti ----------
@@ -224,11 +253,14 @@ export function createActionForm(match, side, member, { event = null, onSubmit, 
   updateActions(event?.type);
   updateMembers(memberId);
   updatePhases(event?.phase);
-  minuteInput.value = event?.minute ?? "";
-  if (event?.reason) reasonSelect.value = event.reason;
-  noteInput.value = event?.note ?? "";
-  updateVisibility();
-  addedInput.value = event?.addedMinute ?? "";
+  fillMinute();
+  if (event) {
+    minuteInput.value = event.minute ?? "";
+    if (event.reason) reasonSelect.value = event.reason;
+    noteInput.value = event.note ?? "";
+    updateVisibility();
+    addedInput.value = event.addedMinute ?? "";
+  }
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

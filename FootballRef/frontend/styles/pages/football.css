@@ -52,6 +52,10 @@
 }
 
 /* ---------- stanje meca ---------- */
+.match-clock {
+  font-variant-numeric: tabular-nums; /* da se tekst ne pomera svake sekunde */
+}
+
 .match-state {
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -110,6 +114,13 @@
 
 .event-icon--red-card {
   background: var(--card-red);
+}
+
+/* drugi zuti: crveni preko zutog */
+.event-icon--second-yellow {
+  background:
+    linear-gradient(var(--card-red), var(--card-red)) 100% 100% / 9px 11px no-repeat,
+    linear-gradient(var(--card-yellow), var(--card-yellow)) 0 0 / 9px 11px no-repeat;
 }
 
 .event-icon--goal,

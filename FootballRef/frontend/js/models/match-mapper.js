@@ -12,7 +12,7 @@ const STAFF_ROLE_LABELS = {
   TEAM_MANAGER: "Team manager",
 };
 
-const OFFICIAL_ROLE_LABELS = {
+export const OFFICIAL_ROLE_LABELS = {
   REFEREE: "Referee",
   ASSISTANT_1: "1st assistant referee",
   ASSISTANT_2: "2nd assistant referee",
@@ -28,6 +28,7 @@ export const EVENT_LABELS = {
   PENALTY: "Penalty goal",
   MISSED_PENALTY: "Missed penalty",
   YELLOW_CARD: "Yellow card",
+  SECOND_YELLOW: "Second yellow card",
   RED_CARD: "Red card",
   SUBSTITUTION: "Substitution",
   SUB_IN: "Substitution in",
@@ -44,13 +45,20 @@ function formatWhen(event) {
   return `${event.minute}${event.addedMinute ? `+${event.addedMinute}` : ""}'`;
 }
 
-// Dogadjaji jednog clana tima. Izmena je za jednog igraca ulazak (SUB_IN), za drugog izlazak (SUB_OUT).
+// Vrsta dogadjaja za prikaz, iz ugla jednog clana tima: izmena je za jednog ulazak (SUB_IN),
+// za drugog izlazak (SUB_OUT), a drugi zuti ima svoju ikonicu jer znaci iskljucenje.
+function getDisplayType(event, comesOn) {
+  if (event.type === "SUBSTITUTION") return comesOn ? "SUB_IN" : "SUB_OUT";
+  return event.secondYellow ? "SECOND_YELLOW" : event.type;
+}
+
+// Dogadjaji jednog clana tima.
 function getMemberEvents(memberId, events, nameOf) {
   return events
     .filter((e) => e.memberId === memberId || e.relatedMemberId === memberId)
     .map((e) => {
       const comesOn = e.memberId === memberId;
-      const type = e.type === "SUBSTITUTION" ? (comesOn ? "SUB_IN" : "SUB_OUT") : e.type;
+      const type = getDisplayType(e, comesOn);
       return {
         id: e.id,
         raw: e, // za formu za izmenu
@@ -97,6 +105,30 @@ function toPhase(phase) {
   };
 }
 
+const moneyFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+
+// 4500 -> "4,500 RSD"
+export const formatMoney = (amount) => `${moneyFormat.format(amount)} RSD`;
+
+function toOfficial(official) {
+  const { name, phone, mileage, canEditMileage } = official;
+  return {
+    role: OFFICIAL_ROLE_LABELS[official.role],
+    name,
+    phone,
+    canEditMileage, // samo kod prijavljenog korisnika, na odigranom mecu
+    mileage: mileage && {
+      kilometers: mileage.kilometers,
+      rate: formatMoney(mileage.ratePerKm),
+      amount: formatMoney(mileage.amount),
+    },
+  };
+}
+
+// Rec "Stadion" je potrebna: za "Čair, Niš" Google Maps otvara naselje, a ne stadion.
+const toMapUrl = (venue) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Stadion ${venue}`)}`;
+
 export function toMatchDetails(match) {
   const { date, time } = toLocalDateTime(match.kickoffAt);
   return {
@@ -106,14 +138,20 @@ export function toMatchDetails(match) {
     time,
     competition: match.competition,
     stadium: match.venue,
+    mapUrl: toMapUrl(match.venue),
+    calendarUrl: `/api/matches/${match.id}/calendar.ics`,
     round: match.round,
     teams: {
       home: toTeam(match.home, match.score.home),
       away: toTeam(match.away, match.score.away),
       score: formatScore(match.score),
     },
-    officials: match.officials.map((o) => ({ role: OFFICIAL_ROLE_LABELS[o.role], name: o.name })),
+    officials: match.officials.map(toOfficial),
+    refereeNote: match.refereeNote,
+    reportUrl: `/api/matches/${match.id}/report.pdf`, // postoji tek kad je mec zakljucan
     matchTimes: match.phases.map(toPhase),
+    halfLength: match.halfLength,
+    runningHalf: match.phases.find((p) => p.endedAt === null) ?? null, // za sat uzivo
     nextGameStep: match.nextStep,
     canEdit: match.canEdit,
     canRunNextStep: match.canRunNextStep,

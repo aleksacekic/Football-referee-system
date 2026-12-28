@@ -23,6 +23,12 @@ export async function deleteMatchEvent(matchId, eventId) {
   return toMatchDetails(await apiFetch(`/matches/${matchId}/events/${eventId}`, { method: "DELETE" }));
 }
 
-export async function runGameStep(matchId, step) {
-  return toMatchDetails(await apiFetch(`/matches/${matchId}/steps`, { method: "POST", body: { step } }));
+// note: napomena za zapisnik, samo uz zakljucavanje
+export async function runGameStep(matchId, step, note) {
+  return toMatchDetails(await apiFetch(`/matches/${matchId}/steps`, { method: "POST", body: { step, note } }));
+}
+
+// Svoji kilometri za odigran mec, tamo i nazad; null brise unos.
+export async function saveMileage(matchId, kilometers) {
+  return toMatchDetails(await apiFetch(`/matches/${matchId}/mileage`, { method: "PUT", body: { kilometers } }));
 }

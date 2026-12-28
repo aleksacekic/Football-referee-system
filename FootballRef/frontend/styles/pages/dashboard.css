@@ -2,6 +2,41 @@
   color-scheme: dark; /* tamne liste i trake za skrolovanje */
 }
 
+/* telefon: sledeci mec, kalendar, mecevi za dan; racunar: kalendar levo, ostalo desno */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#next-match,
+#calendar-wrapper {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 992px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1rem;
+    align-items: start;
+  }
+
+  #calendar-wrapper {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  #next-match {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #matches-panel {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
 #calendar-wrapper {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -90,6 +125,29 @@
   color: var(--text-muted);
 }
 
+/* dani kad je sudija neaktivan: kose pruge, da se razlikuju i bez boje */
+#calendar-wrapper .calendar-unavailable {
+  opacity: 1;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(148, 163, 184, 0.28) 0 5px,
+    transparent 5px 11px
+  );
+}
+
+.unavailable-note {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--text-secondary);
+  background: var(--bg-surface-raised);
+  color: var(--text-secondary);
+}
+
+.unavailable-note strong {
+  color: var(--text-primary);
+}
+
+#next-match,
 #matches-panel {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -103,6 +161,22 @@
   margin-bottom: 0.75rem;
   font-size: 1.1rem;
   font-weight: 600;
+}
+
+.next-match-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.next-match-header .matches-title {
+  margin-bottom: 0;
+}
+
+.next-match-links {
+  display: flex;
+  gap: 24px;
+  margin-top: 4px;
 }
 
 /* mec u panelu (dugme koje otvara detalje); sadrzaj je .fixture iz match.css */

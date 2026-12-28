@@ -44,6 +44,7 @@ export function createGameStepButton(matchDetails, onGameStep) {
     } catch (error) {
       errorEl.textContent = error.message;
       errorEl.hidden = false;
+    } finally {
       btn.disabled = false;
     }
   });

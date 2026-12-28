@@ -9,6 +9,17 @@ export class ApiError extends Error {
   }
 }
 
+// Razlika izmedju sata servera i ovog uredjaja, iz zaglavlja Date (tacno na sekundu).
+// Manja od 2 sekunde se zanemaruje, da sat na mecu ne skakuce posle svakog zahteva.
+let clockOffset = 0;
+
+function syncClock(response) {
+  const offset = Date.parse(response.headers.get("date")) - Date.now();
+  if (Math.abs(offset - clockOffset) > 2000) clockOffset = offset;
+}
+
+export const serverNow = () => Date.now() + clockOffset;
+
 const DEFAULT_MESSAGES = {
   0: "The server is not available. Try again later.",
   403: "You are not allowed to do this.",
@@ -28,6 +39,7 @@ export async function apiFetch(path, { method = "GET", body } = {}) {
     throw new ApiError(0);
   }
 
+  syncClock(response);
   if (response.ok) return response.status === 204 ? null : response.json();
 
   // Vite vraca 5xx kad backend nije pokrenut

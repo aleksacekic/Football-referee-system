@@ -13,7 +13,13 @@ public record Score(int Home, int Away);
 // uvek racunaju iz postave, dogadjaja i faza; nigde se ne cuvaju.
 public static class MatchRules
 {
-    public const int HalfLengthMinutes = 45;
+    // Trajanje poluvremena zavisi od kategorije; oba tima na mecu su iste kategorije.
+    public static int GetHalfLength(Match match) => match.HomeTeam.Category switch
+    {
+        TeamCategory.Pioneer => 40,
+        TeamCategory.Petlic => 35,
+        _ => 45,
+    };
 
     public static readonly EventType[] ScoringTypes = [EventType.Goal, EventType.Penalty, EventType.OwnGoal];
 
@@ -33,9 +39,16 @@ public static class MatchRules
         var goals = match.Events
             .Where(e => ScoringTypes.Contains(e.Type) && (throughPhase is null || e.Phase <= throughPhase))
             .ToList();
-        var home = goals.Count(e => (e.TeamId == match.HomeTeamId) != (e.Type == EventType.OwnGoal));
+        var home = goals.Count(e => IsHomeGoal(match, e));
         return new Score(home, goals.Count - home);
     }
+
+    // Autogol se racuna protivniku.
+    public static bool IsHomeGoal(Match match, MatchEvent goal) =>
+        (goal.TeamId == match.HomeTeamId) != (goal.Type == EventType.OwnGoal);
+
+    // Npr. 45+2'
+    public static string FormatMinute(MatchEvent e) => $"{e.Minute}{(e.AddedMinute is null ? "" : $"+{e.AddedMinute}")}'";
 
     // Sledeci korak sudije; null = mec je zakljucan.
     public static GameStep? GetNextStep(Match match)
@@ -51,6 +64,15 @@ public static class MatchRules
         return GameStep.Lock;
     }
 
+    // Drugi zuti znaci iskljucenje, bez posebno upisanog crvenog kartona.
+    public static HashSet<int> GetSecondYellowIds(Match match) => InOrder(match.Events)
+        .Where(e => e.Type == EventType.YellowCard)
+        .GroupBy(e => e.MemberId)
+        .SelectMany(cards => cards.Skip(1).Take(1))
+        .Select(e => e.Id)
+        .ToHashSet();
+
+    // Sluzbena lica timova su ovde samo ako su iskljucena.
     public static Dictionary<int, PlayerState> GetPlayerStates(Match match) => Replay(match, match.Events).States;
 
     // Poruka o gresci ako dogadjaj (nov ili izmenjen) nije moguc, inace null.
@@ -97,7 +119,7 @@ public static class MatchRules
         {
             EventPhase.BeforeMatch => $"{name} before the match",
             EventPhase.AfterMatch => $"{name} after the match",
-            _ => $"{name} at {e.Minute}{(e.AddedMinute is null ? "" : $"+{e.AddedMinute}")}'",
+            _ => $"{name} at {FormatMinute(e)}",
         };
     }
 
@@ -115,12 +137,13 @@ public static class MatchRules
         if (e.Minute is null) return "Minute is required.";
         var half = e.Phase == EventPhase.FirstHalf ? HalfType.FirstHalf : HalfType.SecondHalf;
         if (match.Phases.All(p => p.Phase != half)) return "That half has not started yet.";
-        if (half == HalfType.FirstHalf && e.Minute > HalfLengthMinutes)
-            return $"First half minutes go up to {HalfLengthMinutes}; use added time after that.";
-        if (half == HalfType.SecondHalf && e.Minute is <= HalfLengthMinutes or > 2 * HalfLengthMinutes)
-            return $"Second half minutes are {HalfLengthMinutes + 1} to {2 * HalfLengthMinutes}; use added time after that.";
-        if (e.AddedMinute is not null && e.Minute % HalfLengthMinutes != 0)
-            return $"Added time is only possible in minute {HalfLengthMinutes} or {2 * HalfLengthMinutes}.";
+        var length = GetHalfLength(match);
+        if (half == HalfType.FirstHalf && e.Minute > length)
+            return $"First half minutes go up to {length}; use added time after that.";
+        if (half == HalfType.SecondHalf && (e.Minute <= length || e.Minute > 2 * length))
+            return $"Second half minutes are {length + 1} to {2 * length}; use added time after that.";
+        if (e.AddedMinute is not null && e.Minute % length != 0)
+            return $"Added time is only possible in minute {length} or {2 * length}.";
         return null;
     }
 
@@ -130,6 +153,7 @@ public static class MatchRules
         var states = match.Lineup
             .Where(x => x.Role != LineupRole.Staff)
             .ToDictionary(x => x.MemberId, x => x.Role == LineupRole.Starter ? PlayerState.OnPitch : PlayerState.Bench);
+        var booked = new HashSet<int>(); // vec imaju jedan zuti
         string? error = null;
         MatchEvent? failed = null;
 
@@ -149,12 +173,10 @@ public static class MatchRules
                     states[e.RelatedMemberId.Value] = PlayerState.SubbedOut;
                     break;
 
-                case EventType.RedCard:
-                    if (StateOf(e.MemberId) == PlayerState.SentOff) error ??= "The player was already sent off.";
-                    if (states.ContainsKey(e.MemberId)) states[e.MemberId] = PlayerState.SentOff;
-                    break;
-
                 case EventType.YellowCard:
+                case EventType.RedCard:
+                    if (StateOf(e.MemberId) == PlayerState.SentOff) error ??= "This team member was already sent off.";
+                    if (e.Type == EventType.RedCard || !booked.Add(e.MemberId)) states[e.MemberId] = PlayerState.SentOff;
                     break;
 
                 default:

@@ -89,6 +89,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById);
             e.HasOne(x => x.LockedBy).WithMany().HasForeignKey(x => x.LockedById);
             e.HasIndex(x => x.KickoffAt);
+            e.Property(x => x.RefereeNote).HasMaxLength(2000);
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("ck_matches_different_teams", "home_team_id <> away_team_id");
@@ -96,6 +97,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 t.HasCheckConstraint(
                     "ck_matches_locked",
                     "(status = 'PLAYED') = (locked_at IS NOT NULL) AND (locked_at IS NULL) = (locked_by_id IS NULL)");
+                t.HasCheckConstraint("ck_matches_referee_note", "referee_note IS NULL OR status = 'PLAYED'");
             });
         });
 
@@ -103,6 +105,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasKey(x => new { x.MatchId, x.Role });
             e.HasIndex(x => new { x.MatchId, x.UserId }).IsUnique();
+            e.Property(x => x.RatePerKm).HasPrecision(8, 2);
+            e.ToTable(t => t.HasCheckConstraint(
+                "ck_match_officials_mileage",
+                "(kilometers IS NULL) = (rate_per_km IS NULL) AND kilometers > 0 AND rate_per_km > 0"));
         });
 
         b.Entity<LineupEntry>(e =>

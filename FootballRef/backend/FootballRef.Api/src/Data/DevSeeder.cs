@@ -1,3 +1,4 @@
+using FootballRef.Api.Matches;
 using FootballRef.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -32,11 +33,12 @@ public static class DevSeeder
             return user;
         }
 
+        // Demo je javan, pa brojevi namerno ne mogu nikoga da pozovu (posle +381 nema mreze 00).
         var admin = NewUser("admin@system.com", "Admin", "System", UserRole.Admin);
-        var referee = NewUser("marko.ref@fss.rs", "Marko", "Marković", UserRole.Referee, "+38163123456");
-        var assistant = NewUser("marko.ref111@fss.rs", "Babo", "Bajković", UserRole.Referee, "+38167777777");
-        var matchDelegate = NewUser("delegat@fss.rs", "Dragan", "Delegatović", UserRole.Delegate);
-        var clubRep = NewUser("aleksa@club.com", "Aleksa", "Cekić", UserRole.ClubRepresentative, "+38164111222");
+        var referee = NewUser("marko.ref@fss.rs", "Marko", "Marković", UserRole.Referee, "+381 00 000 001");
+        var assistant = NewUser("marko.ref111@fss.rs", "Babo", "Bajković", UserRole.Referee, "+381 00 000 002");
+        var matchDelegate = NewUser("delegat@fss.rs", "Dragan", "Delegatović", UserRole.Delegate, "+381 00 000 003");
+        var clubRep = NewUser("aleksa@club.com", "Aleksa", "Cekić", UserRole.ClubRepresentative, "+381 00 000 004");
 
         assistant.Unavailabilities.Add(new RefereeUnavailability
         {
@@ -181,6 +183,17 @@ public static class DevSeeder
         AddEvent(m3, dubocica, dubocica.Starters[1], EventType.Goal, 30);
         AddEvent(m3, pirot, pirot.Starters[1], EventType.Goal, 40);
         AddEvent(m3, pirot, pirot.Starters[1], EventType.Goal, 88);
+
+        m1.RefereeNote = "The match started on time. There were no incidents before, during or after the match.";
+
+        // m3 je namerno bez kilometraze, da unos moze da se isproba
+        void AddMileage(Match match, User user, int kilometers) =>
+            Mileage.Set(match.Officials.First(o => o.User == user), kilometers);
+        AddMileage(m1, referee, 24);
+        AddMileage(m1, assistant, 18);
+        AddMileage(m1, matchDelegate, 92);
+        AddMileage(m2, referee, 156);
+        AddMileage(m2, assistant, 148);
 
         // zakazani
         NewMatch(12, radnicki, dubocica, 7, 15, cair);

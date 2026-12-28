@@ -1,7 +1,7 @@
 import { el } from "./common-view.js";
 import { createCrest, createMatchState } from "./football-view.js";
-import { createMatchDetails, getActiveTab, selectTab } from "./match-details-view.js";
-import { formatDay, formatShortDate } from "../models/dates.js";
+import { createCalendarLink, createMapLink, createMatchDetails, getActiveTab, selectTab } from "./match-details-view.js";
+import { addDays, daysUntil, formatDate, formatDay, formatShortDate } from "../models/dates.js";
 
 // ---------- KALENDAR ----------
 
@@ -29,6 +29,17 @@ export function toCalendarEvent(match) {
   };
 }
 
+// Dani neaktivnosti su osencena pozadina; kraj je kod FullCalendar-a prvi dan POSLE perioda.
+export function toUnavailableEvent(period) {
+  return {
+    title: "You are unavailable",
+    start: period.dateFrom,
+    end: addDays(period.dateTo, 1),
+    display: "background",
+    classNames: ["calendar-unavailable"],
+  };
+}
+
 export function initCalendar(selector, { onDateClick, onMatchClick, onMonthChange, initialEvents = [] }) {
   const calendar = new FullCalendar.Calendar(document.querySelector(selector), {
     initialView: "dayGridMonth",
@@ -38,12 +49,14 @@ export function initCalendar(selector, { onDateClick, onMatchClick, onMonthChang
     buttonText: { today: "Today" },
     eventInteractive: true, // mec moze da se otvori i tastaturom
     events: initialEvents,
-    eventContent: ({ event }) => ({ domNodes: [createCalendarMatch(event.extendedProps.match)] }),
+    eventContent: ({ event }) => ({
+      domNodes: event.extendedProps.match ? [createCalendarMatch(event.extendedProps.match)] : [],
+    }),
     eventDidMount: ({ el: node, event }) => {
       node.title = event.title;
     },
     dateClick: onDateClick,
-    eventClick: ({ event }) => onMatchClick(event.extendedProps.match.id),
+    eventClick: ({ event }) => event.extendedProps.match && onMatchClick(event.extendedProps.match.id),
     datesSet: onMonthChange,
   });
   calendar.render();
@@ -83,17 +96,54 @@ function createFixture(match, { showDate = false } = {}) {
   return fixture;
 }
 
+// Red meca kao dugme koje otvara detalje; klik hvata initMatchClickHandler.
+function createMatchButton(match, options) {
+  const button = el("button", { className: "match-item", attrs: { type: "button", "data-match-id": match.id } });
+  button.appendChild(createFixture(match, options));
+  return button;
+}
+
+// ---------- SLEDECI MEC ----------
+
+function formatDaysUntil(date) {
+  const days = daysUntil(date);
+  if (days === 0) return "Today";
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
+}
+
+// match: prvi mec koji nije odigran, od danas pa nadalje; bez njega kartice nema.
+export function renderNextMatch(match, containerSelector) {
+  const container = document.querySelector(containerSelector);
+  container.hidden = !match;
+  if (!match) return;
+
+  const title = match.status === "LIVE" ? "Match in progress" : "Next match";
+  const header = el("div", { className: "next-match-header" });
+  header.appendChild(el("h3", { className: "matches-title", text: title }));
+  header.appendChild(el("strong", { text: formatDaysUntil(match.date) }));
+
+  const links = el("div", { className: "next-match-links" });
+  links.appendChild(createMapLink(match, "Directions"));
+  if (match.status === "SCHEDULED") links.appendChild(createCalendarLink(match));
+
+  container.replaceChildren(header, createMatchButton(match, { showDate: true }), links);
+}
+
 // ---------- PANEL NA DASHBOARD-U ----------
 
-export function renderMatchesOnDashboard(matches, date, containerSelector) {
+// unavailability: period neaktivnosti koji obuhvata taj dan, ako postoji.
+export function renderMatchesOnDashboard(matches, date, unavailability, containerSelector) {
   const container = document.querySelector(containerSelector);
   container.replaceChildren(el("h3", { className: "matches-title", text: formatDay(date) }));
 
-  matches.forEach((m) => {
-    const button = el("button", { className: "match-item", attrs: { type: "button", "data-match-id": m.id } });
-    button.appendChild(createFixture(m));
-    container.appendChild(button);
-  });
+  if (unavailability) {
+    const { dateFrom, dateTo, reason } = unavailability;
+    const period = dateFrom === dateTo ? formatDate(dateFrom) : `${formatDate(dateFrom)} to ${formatDate(dateTo)}`;
+    const note = container.appendChild(el("p", { className: "unavailable-note" }));
+    note.appendChild(el("strong", { text: "You are unavailable" }));
+    note.append(` ${period}${reason ? `. Reason: ${reason}` : ""}`);
+  }
+  matches.forEach((m) => container.appendChild(createMatchButton(m)));
   if (matches.length === 0) {
     container.appendChild(el("p", { className: "empty-text", text: "No matches on this day." }));
   }
@@ -153,14 +203,14 @@ function renderMatchList(rootSelector, matches, emptyText, callbacks) {
   if (matches.length === 0) container.appendChild(el("p", { className: "empty-text", text: emptyText }));
 }
 
-// Odigrani mecevi, najnoviji prvi.
-export function renderPastMatches(matches) {
+// Odigrani mecevi, najnoviji prvi. callbacks: vidi createMatchDetails.
+export function renderPastMatches(matches, callbacks) {
   const past = matches.filter((m) => m.status === "PLAYED").reverse();
-  renderMatchList(PAST_ROOT, past, "No past matches yet.");
+  renderMatchList(PAST_ROOT, past, "No past matches yet.", callbacks);
 }
 
 // Zakazani mecevi i mecevi u toku, po redu.
-// callbacks.onGameStep(matchId, step) — klik na START GAME / END 1st HALF / ...
+// callbacks: vidi createMatchDetails.
 export function renderScheduledMatches(matches, callbacks) {
   const scheduled = matches.filter((m) => m.status !== "PLAYED");
   renderMatchList(SCHEDULED_ROOT, scheduled, "No scheduled matches.", callbacks);

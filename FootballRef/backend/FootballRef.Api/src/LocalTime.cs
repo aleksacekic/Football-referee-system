@@ -7,8 +7,9 @@ public static class LocalTime
 
     public static DateOnly Today => ToDate(DateTime.UtcNow);
 
-    public static DateOnly ToDate(DateTime utc) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Belgrade));
+    public static DateTime ToLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(utc, Belgrade);
+
+    public static DateOnly ToDate(DateTime utc) => DateOnly.FromDateTime(ToLocal(utc));
 
     public static DateTime ToUtc(DateOnly date, TimeOnly time = default) =>
         TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(time), Belgrade);

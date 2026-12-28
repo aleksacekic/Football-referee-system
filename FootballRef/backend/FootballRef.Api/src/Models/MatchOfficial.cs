@@ -7,4 +7,6 @@ public class MatchOfficial
     public OfficialRole Role { get; set; }
     public int UserId { get; set; }
     public User User { get; set; } = null!;
+    public int? Kilometers { get; set; } // ukupno, tamo i nazad
+    public decimal? RatePerKm { get; set; } // cena u trenutku upisa, vidi Mileage
 }

@@ -1,6 +1,8 @@
 import {
   initCalendar,
   toCalendarEvent,
+  toUnavailableEvent,
+  renderNextMatch,
   renderMatchesOnDashboard,
   renderPastMatches,
   renderScheduledMatches,
@@ -9,6 +11,7 @@ import {
 import { showPageError, hidePageError } from "../views/common-view.js";
 import { showMatchDetailsModal } from "../views/match-details-view.js";
 import { openMemberActions } from "../views/member-actions-view.js";
+import { renderStatistics } from "../views/statistics-view.js";
 import {
   loadMatches,
   loadMatchDetails,
@@ -16,13 +19,18 @@ import {
   updateMatchEvent,
   deleteMatchEvent,
   runGameStep,
+  saveMileage,
 } from "../models/matches-model.js";
+import { loadStatistics } from "../models/statistics-model.js";
+import { loadProfile } from "../models/user-model.js";
+import { getCurrentUser } from "../services/auth-service.js";
 import { todayIso } from "../models/dates.js";
 import { refreshLeagues } from "./leagues-controller.js";
 
 let calendarInstance = null;
 let selectedDate = todayIso(); // dan izabran u kalendaru (panel desno)
 let matches = []; // poslednje ucitani mecevi
+let unavailabilities = []; // periodi neaktivnosti; menjaju se samo na stranici profila
 
 function highlightSelectedDay(dateStr) {
   document
@@ -39,19 +47,27 @@ function renderDashboardPanel() {
   renderMatchesOnDashboard(
     matches.filter((m) => m.date === selectedDate),
     selectedDate,
+    unavailabilities.find((u) => u.dateFrom <= selectedDate && selectedDate <= u.dateTo),
     "#matches-panel"
   );
 }
 
+const getCalendarEvents = () => [...matches.map(toCalendarEvent), ...unavailabilities.map(toUnavailableEvent)];
+
 async function loadAndRenderMatches() {
-  matches = await loadMatches();
-  renderPastMatches(matches);
-  renderScheduledMatches(matches, { onGameStep: handleGameStep });
+  const [loadedMatches, statistics] = await Promise.all([loadMatches(), loadStatistics()]);
+  matches = loadedMatches;
+  const callbacks = { onGameStep: handleGameStep, onSaveMileage: handleSaveMileage };
+  renderStatistics(statistics, { showAll: getCurrentUser().role === "ADMIN" });
+  renderPastMatches(matches, callbacks);
+  renderScheduledMatches(matches, callbacks);
   renderDashboardPanel();
+  // Mecevi stizu poredjani po vremenu, pa je prvi neodigran od danas ujedno i sledeci.
+  renderNextMatch(matches.find((m) => m.status !== "PLAYED" && m.date >= todayIso()), "#next-match");
 
   if (calendarInstance) {
     calendarInstance.removeAllEvents();
-    calendarInstance.addEventSource(matches.map(toCalendarEvent));
+    calendarInstance.addEventSource(getCalendarEvents());
   }
 }
 
@@ -68,9 +84,15 @@ async function refreshAllViews() {
 }
 
 // START GAME / END 1st HALF / START 2nd HALF / END GAME / LOCK
-async function handleGameStep(matchId, step) {
-  await runGameStep(matchId, step);
+async function handleGameStep(matchId, step, note) {
+  await runGameStep(matchId, step, note);
   await refreshAllViews();
+}
+
+async function handleSaveMileage(matchId, kilometers) {
+  const updated = await saveMileage(matchId, kilometers);
+  await refreshAllViews(); // i zbir u statistici sezone
+  return updated;
 }
 
 // Upis, izmena i brisanje akcija jednog meca; svaka vraca osvezen mec.
@@ -93,6 +115,7 @@ async function openMatchModal(matchId) {
     showMatchDetailsModal(details, {
       eventActions: getEventActions(details.id),
       onGameStep: handleGameStep,
+      onSaveMileage: handleSaveMileage,
     });
   } catch (error) {
     showPageError(error.message);
@@ -100,12 +123,14 @@ async function openMatchModal(matchId) {
 }
 
 export async function initMatches() {
+  unavailabilities = (await loadProfile()).unavailabilities;
   await loadAndRenderMatches();
 
+  initMatchClickHandler("#next-match", openMatchModal);
   initMatchClickHandler("#matches-panel", openMatchModal);
 
   calendarInstance = initCalendar("#calendar", {
-    initialEvents: matches.map(toCalendarEvent),
+    initialEvents: getCalendarEvents(),
     onDateClick(info) {
       selectedDate = info.dateStr;
       highlightSelectedDay(selectedDate);

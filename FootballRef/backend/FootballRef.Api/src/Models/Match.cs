@@ -19,6 +19,7 @@ public class Match
     public int? LockedById { get; set; } // ko je i kada zakljucao mec (PLAYED)
     public User? LockedBy { get; set; }
     public DateTime? LockedAt { get; set; }
+    public string? RefereeNote { get; set; } // napomena za zapisnik, upisuje se pri zakljucavanju
 
     public List<MatchOfficial> Officials { get; set; } = [];
     public List<LineupEntry> Lineup { get; set; } = [];

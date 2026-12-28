@@ -248,6 +248,11 @@ namespace FootballRef.Api.src.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("locked_by_id");
 
+                    b.Property<string>("RefereeNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("referee_note");
+
                     b.Property<int>("Round")
                         .HasColumnType("integer")
                         .HasColumnName("round");
@@ -294,6 +299,8 @@ namespace FootballRef.Api.src.Data.Migrations
                             t.HasCheckConstraint("ck_matches_different_teams", "home_team_id <> away_team_id");
 
                             t.HasCheckConstraint("ck_matches_locked", "(status = 'PLAYED') = (locked_at IS NOT NULL) AND (locked_at IS NULL) = (locked_by_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_matches_referee_note", "referee_note IS NULL OR status = 'PLAYED'");
 
                             t.HasCheckConstraint("ck_matches_round", "round > 0");
 
@@ -463,6 +470,15 @@ namespace FootballRef.Api.src.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("role");
 
+                    b.Property<int?>("Kilometers")
+                        .HasColumnType("integer")
+                        .HasColumnName("kilometers");
+
+                    b.Property<decimal?>("RatePerKm")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("rate_per_km");
+
                     b.Property<int>("UserId")
                         .HasColumnType("integer")
                         .HasColumnName("user_id");
@@ -479,6 +495,8 @@ namespace FootballRef.Api.src.Data.Migrations
 
                     b.ToTable("match_officials", null, t =>
                         {
+                            t.HasCheckConstraint("ck_match_officials_mileage", "(kilometers IS NULL) = (rate_per_km IS NULL) AND kilometers > 0 AND rate_per_km > 0");
+
                             t.HasCheckConstraint("ck_match_officials_role_values", "role IN ('REFEREE', 'ASSISTANT_1', 'ASSISTANT_2', 'FOURTH_OFFICIAL', 'DELEGATE', 'VAR', 'AVAR')");
                         });
                 });
@@ -683,7 +701,7 @@ namespace FootballRef.Api.src.Data.Migrations
 
                     b.ToTable("teams", null, t =>
                         {
-                            t.HasCheckConstraint("ck_teams_category_values", "category IN ('SENIOR', 'YOUTH', 'CADET', 'PIONEER')");
+                            t.HasCheckConstraint("ck_teams_category_values", "category IN ('SENIOR', 'YOUTH', 'CADET', 'PIONEER', 'PETLIC')");
                         });
                 });
 

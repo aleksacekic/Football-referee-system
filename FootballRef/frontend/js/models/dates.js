@@ -24,6 +24,17 @@ export const formatDate = dateFormat({ day: "numeric", month: "short", year: "nu
 export const formatShortDate = dateFormat({ weekday: "short", day: "numeric", month: "short" });
 export const formatDay = dateFormat({ weekday: "long", day: "numeric", month: "long" });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Datum bez vremena se racuna u UTC, pa letnje i zimsko vreme ne pomera dane.
+export function addDays(isoDate, days) {
+  return new Date(Date.parse(isoDate) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function daysUntil(isoDate) {
+  return (Date.parse(isoDate) - Date.parse(todayIso())) / DAY_MS;
+}
+
 export function todayIso() {
   return toLocalDateTime(Date.now()).date;
 }

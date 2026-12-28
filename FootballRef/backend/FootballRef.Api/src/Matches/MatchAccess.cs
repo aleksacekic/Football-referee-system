@@ -15,6 +15,10 @@ public static class MatchAccess
         return matches.Where(m => m.Officials.Any(o => o.UserId == userId));
     }
 
+    // Telefone vide samo sluzbena lica tog meca i admin.
+    public static bool CanSeePhones(Match match, ClaimsPrincipal user) =>
+        user.IsInRole(nameof(UserRole.Admin)) || RoleOf(match, user) is not null;
+
     public static bool CanEdit(Match match, ClaimsPrincipal user)
     {
         if (match.Status == MatchStatus.Played) return false;
@@ -28,6 +32,14 @@ public static class MatchAccess
         GameStep.Lock => RoleOf(match, user) == OfficialRole.Referee,
         _ => CanEdit(match, user),
     };
+
+    // Kilometre i statistiku vidi samo to sluzbeno lice i admin.
+    public static bool CanSeePrivate(int officialUserId, ClaimsPrincipal user) =>
+        user.IsInRole(nameof(UserRole.Admin)) || officialUserId == user.GetUserId();
+
+    // Svako upisuje samo svoje kilometre, i to za odigran mec: tu se zapisnik ne menja.
+    public static bool CanEditMileage(Match match, MatchOfficial official, ClaimsPrincipal user) =>
+        match.Status == MatchStatus.Played && official.UserId == user.GetUserId();
 
     private static OfficialRole? RoleOf(Match match, ClaimsPrincipal user)
     {
