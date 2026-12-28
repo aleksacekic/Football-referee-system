@@ -14,7 +14,8 @@ public record EventResponse(
     int Id, int TeamId, int MemberId, int? RelatedMemberId, EventType Type, EventPhase Phase,
     int? Minute, int? AddedMinute, string? Reason, string? Note);
 
-public record MatchTeamResponse(int TeamId, string Name, string? Logo, IReadOnlyList<LineupMemberResponse> Lineup);
+public record MatchTeamResponse(
+    int TeamId, string Name, string ShortName, string? Logo, IReadOnlyList<LineupMemberResponse> Lineup);
 
 public record MatchResponse(
     int Id, MatchStatus Status, DateTime KickoffAt, int Round, string Competition, string Venue,
@@ -27,7 +28,7 @@ public record MatchResponse(
         var states = MatchRules.GetPlayerStates(match);
 
         MatchTeamResponse ToTeam(Team team) => new(
-            team.Id, team.Name, team.Club.LogoPath,
+            team.Id, team.Name, team.Club.ShortName, team.Club.LogoPath,
             match.Lineup
                 .Where(x => x.TeamId == team.Id)
                 .OrderBy(x => x.Role).ThenBy(x => x.ShirtNumber).ThenBy(x => x.MemberId)

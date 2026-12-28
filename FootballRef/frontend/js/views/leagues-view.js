@@ -1,7 +1,9 @@
 import { el } from "./common-view.js";
+import { createCrest } from "./football-view.js";
+import { openModal } from "./modal-view.js";
+import { formatDate } from "../models/dates.js";
 
 const LEAGUES_ROOT = ".leagues-root";
-const DEFAULT_LOGO = "/assets/images/team-1.jpg";
 
 const COLUMNS = [
   { cls: "col-pos", text: "#" },
@@ -18,19 +20,14 @@ const COLUMNS = [
 function createTeamRow(team) {
   const tr = el("tr", {
     className: "team-table",
-    attrs: { "data-team-id": String(team.teamId) },
+    attrs: { "data-team-id": team.teamId, "data-short": team.short, "data-logo": team.logo ?? "" },
   });
 
   tr.appendChild(el("td", { className: "col-pos", text: String(team.pos) }));
 
   const tdTeam = el("td", { className: "col-team" });
   const teamCell = el("div", { className: "team-cell" });
-  teamCell.appendChild(
-    el("img", {
-      className: "team-logo-standings",
-      attrs: { src: team.logo || DEFAULT_LOGO, alt: `Grb ${team.teamName}` },
-    })
-  );
+  teamCell.appendChild(createCrest(team));
   const meta = el("div", { className: "team-meta" });
   meta.appendChild(el("div", { className: "team-name-standings", text: team.teamName }));
   if (team.short) meta.appendChild(el("div", { className: "team-short", text: team.short }));
@@ -81,7 +78,8 @@ export function readTeamRow(row) {
   return {
     teamId: Number(row.dataset.teamId),
     teamName: row.querySelector(".team-name-standings").textContent.trim(),
-    logo: row.querySelector(".team-logo-standings").getAttribute("src"),
+    short: row.dataset.short,
+    logo: row.dataset.logo,
   };
 }
 
@@ -116,7 +114,7 @@ function toggleLeague(container, block) {
   }
 }
 
-// callbacks.onTeamClick({ teamId, teamName, logo }) — klik na tim u tabeli
+// callbacks.onTeamClick({ teamId, teamName, short, logo }) — klik na tim u tabeli
 export function renderLeagues(leaguesData, { onTeamClick } = {}) {
   const container = document.querySelector(LEAGUES_ROOT);
   if (!container) return;
@@ -138,6 +136,11 @@ export function renderLeagues(leaguesData, { onTeamClick } = {}) {
   // (renderLeagues se poziva ponovo pri svakom osvezavanju).
   if (container.dataset.listening) return;
   container.dataset.listening = "true";
+
+  // Prva liga je odmah otvorena, da tabela bude vidljiva bez klika.
+  const firstBlock = container.querySelector(".league-block");
+  if (firstBlock) toggleLeague(container, firstBlock);
+
   container.addEventListener("click", (e) => {
     const preview = e.target.closest(".league-preview");
     if (preview) {
@@ -153,22 +156,30 @@ export function renderLeagues(leaguesData, { onTeamClick } = {}) {
   container.onTeamClick = onTeamClick;
 }
 
+const OUTCOMES = { W: "Win", D: "Draw", L: "Loss" };
+
+function createRecentMatch(match) {
+  const row = el("div", { className: "recent-match" });
+  row.appendChild(
+    el("span", {
+      className: `outcome outcome--${match.outcome.toLowerCase()}`,
+      text: match.outcome,
+      attrs: { title: OUTCOMES[match.outcome] },
+    })
+  );
+  const main = row.appendChild(el("span", { className: "recent-match-main" }));
+  main.appendChild(el("span", { text: `${match.opponent} (${match.venue})` }));
+  main.appendChild(el("small", { text: formatDate(match.date) }));
+  row.appendChild(el("b", { text: match.score }));
+  return row;
+}
+
 // Modal sa poslednjim mecevima tima (podaci dolaze iz controller-a).
 export function showTeamModal(team, recentMatches) {
-  const overlay = el("div", { className: "modal-overlay" });
-  const modal = el("div", { className: "team-modal" });
-
-  const closeBtn = el("button", {
-    className: "team-modal__close",
-    text: "×",
-    attrs: { type: "button", "aria-label": "Close modal" },
-  });
-  modal.appendChild(closeBtn);
+  const { modal } = openModal(team.teamName);
 
   const header = el("div", { className: "team-modal__header" });
-  header.appendChild(
-    el("img", { className: "team-modal__logo", attrs: { src: team.logo, alt: team.teamName } })
-  );
+  header.appendChild(createCrest(team));
   header.appendChild(el("div", { className: "team-modal__title", text: team.teamName }));
   modal.appendChild(header);
 
@@ -179,23 +190,8 @@ export function showTeamModal(team, recentMatches) {
   if (recentMatches.length === 0) {
     section.appendChild(el("div", { text: "No played matches yet." }));
   } else {
-    recentMatches.forEach((m) =>
-      section.appendChild(
-        el("div", {
-          text: `${m.date} vs ${m.opponent} (${m.venue}) — ${m.score} ${m.outcome}`,
-        })
-      )
-    );
+    recentMatches.forEach((m) => section.appendChild(createRecentMatch(m)));
   }
   body.appendChild(section);
   modal.appendChild(body);
-
-  overlay.appendChild(modal);
-  document.body.appendChild(overlay);
-
-  const close = () => overlay.remove();
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) close();
-  });
-  closeBtn.addEventListener("click", close);
 }

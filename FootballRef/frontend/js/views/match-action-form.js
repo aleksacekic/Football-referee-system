@@ -1,21 +1,11 @@
 import { el } from "./common-view.js";
+import { createEventIcon } from "./football-view.js";
+import { EVENT_LABELS } from "../models/match-mapper.js";
 
-// Forma za dodavanje dogadjaja na mecu (gol, karton, izmena...).
-// Koriste je i modal sa dashboard-a i tabovi "Scheduled" / "Past".
+// Forma za dodavanje i izmenu dogadjaja na mecu (gol, karton, izmena...).
 // Nudi samo ono sto ima smisla; konacnu proveru radi server.
 
-const PLAYER_ACTIONS = [
-  ["GOAL", "Goal"],
-  ["OWN_GOAL", "Own goal"],
-  ["PENALTY", "Penalty scored"],
-  ["MISSED_PENALTY", "Missed penalty"],
-];
-
-// Kartone mogu dobiti i igraci i sluzbena lica tima, i pre i posle meca.
-const CARD_ACTIONS = [
-  ["YELLOW_CARD", "Yellow card"],
-  ["RED_CARD", "Red card"],
-];
+const PITCH_ACTIONS = ["GOAL", "PENALTY", "MISSED_PENALTY", "OWN_GOAL"];
 
 const CARD_REASONS = [
   "Rough start",
@@ -34,154 +24,215 @@ const HALVES = {
 
 const isCard = (type) => type === "YELLOW_CARD" || type === "RED_CARD";
 
-// Pronalazi clana tima (igraca ili sluzbeno lice) u detaljima meca.
-function findMember(matchDetails, memberId) {
-  for (const side of ["home", "away"]) {
-    const { starting, substitutes, officials } = matchDetails.players[side];
-    const player = [...starting, ...substitutes].find((p) => p.id === memberId);
-    if (player) return { side, member: player, kind: "PLAYER" };
-    const official = officials.find((o) => o.id === memberId);
-    if (official) return { side, member: official, kind: "STAFF" };
-  }
-  return null;
+const PHASE_LABELS = {
+  BEFORE_MATCH: "Before match",
+  FIRST_HALF: HALVES.FIRST_HALF.label,
+  SECOND_HALF: HALVES.SECOND_HALF.label,
+  AFTER_MATCH: "After match",
+};
+
+const hasEvent = (events, type) => events.some((e) => e.type === type);
+
+// Akcije koje clan tima moze da dobije, ako su events njegovi (ostali) dogadjaji.
+function getActions(member, events, matchStarted) {
+  const sentOff = hasEvent(events, "RED_CARD");
+  // Kartone mogu dobiti i igraci i sluzbena lica tima, i pre i posle meca; crveni samo jednom.
+  const cards = sentOff ? ["YELLOW_CARD"] : ["YELLOW_CARD", "RED_CARD"];
+  if (member.lineupRole === "STAFF" || !matchStarted) return cards;
+
+  // Gol i penal samo za onog ko je bio na terenu; igrac sa klupe moze samo da udje.
+  if (member.lineupRole === "STARTER" || hasEvent(events, "SUB_IN")) return [...PITCH_ACTIONS, ...cards];
+  return sentOff ? cards : ["SUBSTITUTION", ...cards];
 }
 
-function addOption(select, value, label) {
-  select.appendChild(el("option", { text: label ?? value, attrs: { value } }));
+function isOnPitch(member, events) {
+  return (
+    (member.lineupRole === "STARTER" || hasEvent(events, "SUB_IN")) &&
+    !hasEvent(events, "SUB_OUT") &&
+    !hasEvent(events, "RED_CARD")
+  );
 }
 
+// Vidljiv natpis i polje; label obuhvata polje, pa klik na natpis vodi u njega.
 function field(labelText, control) {
-  const wrap = el("div", { className: "form-field" });
-  if (labelText) wrap.appendChild(el("label", { text: labelText }));
+  const wrap = el("label", { className: "form-field" });
+  wrap.appendChild(el("span", { className: "form-label", text: labelText }));
   wrap.appendChild(control);
   return wrap;
 }
 
-// onSubmit(event) — async; forma se zatvara kad uspe, a prikazuje poruku ako baci gresku.
-export function openMatchActionForm(matchDetails, memberId, onSubmit) {
-  const found = findMember(matchDetails, memberId);
-  if (!found) return;
-  const { side, member, kind } = found;
+// members: ponudjeni clanovi tima; izbor ostaje ako je i dalje u ponudi.
+function fillMemberSelect(select, members, selectedId) {
+  select.replaceChildren(
+    ...members.map((m) => el("option", { text: [m.num, m.name].filter(Boolean).join(" "), attrs: { value: m.id } }))
+  );
+  if (members.some((m) => m.id === selectedId)) select.value = String(selectedId);
+}
 
-  const { starting, substitutes } = matchDetails.players[side];
-  // Izlaziti mogu samo igraci SVOG tima koji su trenutno na terenu.
-  const playersOnPitch = [...starting, ...substitutes].filter((p) => p.state === "ON_PITCH");
-  const startedHalves = matchDetails.matchTimes.map((t) => t.phase);
-  const matchEnded = matchDetails.nextGameStep === "LOCK";
+// Dugme za izbor (radio): jedan dodir umesto otvaranja liste.
+function createChoice(name, value, text, { icon, checked }) {
+  const choice = el("label", { className: "choice" });
+  const input = el("input", { attrs: { type: "radio", name, value } });
+  input.checked = checked;
+  choice.appendChild(input);
+  const face = choice.appendChild(el("span", { className: "choice-face" }));
+  if (icon) face.appendChild(createEventIcon(icon));
+  face.append(text);
+  return choice;
+}
 
-  // Pre pocetka meca moguci su samo kartoni.
-  const inPlayActions = kind === "PLAYER" && startedHalves.length > 0 ? [...PLAYER_ACTIONS] : [];
-  // Uci moze samo igrac sa klupe koji jos nije ulazio.
-  if (inPlayActions.length > 0 && member.state === "BENCH" && playersOnPitch.length > 0) {
-    inPlayActions.push(["SUBSTITUTION", "Substitution"]);
-  }
+// member: na koga je korisnik kliknuo. event: dogadjaj koji se menja (sa servera); bez njega se dodaje nov.
+// onSubmit(event) — async; ako baci gresku, poruka se ispise u formi.
+export function createActionForm(match, side, member, { event = null, onSubmit, onCancel }) {
+  const { starting, substitutes, officials } = match.players[side];
+  const players = [...starting, ...substitutes];
+  const startedHalves = match.matchTimes.map((t) => t.phase);
+  const matchEnded = match.nextGameStep === "LOCK";
+
+  // Dogadjaj koji se menja ne racuna se u ono sto je igrac vec dobio, a ono sto je
+  // u njemu vec upisano uvek ostaje u ponudi.
+  const otherEvents = (m) => m.events.filter((e) => e.id !== event?.id);
+  const onPitch = players.filter((p) => p.id === event?.relatedMemberId || isOnPitch(p, otherEvents(p)));
+  const actionsOf = (m) => {
+    const actions = getActions(m, otherEvents(m), startedHalves.length > 0).filter(
+      (type) => type !== "SUBSTITUTION" || onPitch.length > 0
+    );
+    return m.id === event?.memberId && !actions.includes(event.type) ? [event.type, ...actions] : actions;
+  };
 
   // ---------- polja ----------
-  const actionSelect = el("select", { attrs: { name: "type" } });
-  [...inPlayActions, ...CARD_ACTIONS].forEach(([v, l]) => addOption(actionSelect, v, l));
-
-  const phaseSelect = el("select", { attrs: { name: "phase" } });
-  const minuteInput = el("input", { attrs: { type: "number", name: "minute", placeholder: "Minute" } });
-  const addedInput = el("input", {
-    attrs: { type: "number", name: "addedMinute", min: "1", max: "30", placeholder: "Added time, e.g. 2 for 45+2 (optional)" },
+  const actionChoices = el("div", {
+    className: "action-choices",
+    attrs: { role: "radiogroup", "aria-label": "Action" },
   });
+  // Kod izmene moze da se promeni i igrac (npr. gol upisan pogresnom strelcu).
+  const memberSelect = el("select", { attrs: { name: "memberId" } });
+  const memberField = field("Player", memberSelect);
+  memberField.hidden = !event;
+
+  const phaseChoices = el("div", {
+    className: "phase-choices",
+    attrs: { role: "radiogroup", "aria-label": "When" },
+  });
+
+  const minuteInput = el("input", { attrs: { type: "number", name: "minute", inputmode: "numeric" } });
+  const addedInput = el("input", {
+    attrs: { type: "number", name: "addedMinute", inputmode: "numeric", min: "1", max: "30", placeholder: "Optional" },
+  });
+  const minuteField = field("Minute", minuteInput);
+  const addedField = field("Added time", addedInput);
+  const minuteRow = el("div", { className: "minute-row" });
+  minuteRow.append(minuteField, addedField);
 
   const reasonSelect = el("select", { attrs: { name: "reason" } });
-  CARD_REASONS.forEach((r) => addOption(reasonSelect, r));
-
+  new Set([event?.reason, ...CARD_REASONS].filter(Boolean)).forEach((r) =>
+    reasonSelect.appendChild(el("option", { text: r, attrs: { value: r } }))
+  );
   const subOffSelect = el("select", { attrs: { name: "relatedMemberId" } });
-  playersOnPitch.forEach((p) => addOption(subOffSelect, String(p.id), `${p.num} ${p.name}`));
-
+  fillMemberSelect(subOffSelect, onPitch, event?.relatedMemberId);
   const noteInput = el("textarea", {
-    className: "description-input",
-    attrs: { name: "note", rows: "3", maxlength: "1000", placeholder: "Description (optional)" },
+    attrs: { name: "note", rows: "2", maxlength: "1000", placeholder: "Optional" },
   });
+  const reasonField = field("Reason", reasonSelect);
+  const subOffField = field("Player going off", subOffSelect);
+  const noteField = field("Description", noteInput);
 
-  const minuteField = field(null, minuteInput);
-  const addedField = field(null, addedInput);
-  const reasonField = field("Reason:", reasonSelect);
-  const subOffField = field("Player going off:", subOffSelect);
-  const noteField = field(null, noteInput);
   const errorEl = el("p", { className: "form-error", attrs: { role: "alert", hidden: "" } });
-  const submitBtn = el("button", { className: "submit-button", text: "Add action", attrs: { type: "submit" } });
+  const submitBtn = el("button", { className: "submit-button", attrs: { type: "submit" } });
+  const buttons = el("div", { className: "button-row" });
+  if (onCancel) {
+    const cancelBtn = el("button", { className: "secondary-button", text: "Cancel", attrs: { type: "button" } });
+    cancelBtn.addEventListener("click", onCancel);
+    buttons.appendChild(cancelBtn);
+  }
+  buttons.appendChild(submitBtn);
 
   const form = el("form", { className: "team-modal__form" });
-  [
-    field(null, actionSelect),
-    field("When:", phaseSelect),
-    minuteField,
-    addedField,
-    reasonField,
-    subOffField,
-    noteField,
-    errorEl,
-    submitBtn,
-  ].forEach((f) => form.appendChild(f));
+  form.append(actionChoices, memberField, subOffField, phaseChoices, minuteRow, reasonField, noteField, errorEl, buttons);
+
+  const getChoice = (name) => form.querySelector(`[name="${name}"]:checked`)?.value;
+
+  const selectedMember = () => [...players, ...officials].find((m) => m.id === Number(memberSelect.value));
+
+  function updateActions(selected) {
+    const actions = actionsOf(selectedMember());
+    const current = actions.includes(selected) ? selected : actions[0];
+    actionChoices.replaceChildren(
+      ...actions.map((type) => createChoice("type", type, EVENT_LABELS[type], { icon: type, checked: type === current }))
+    );
+  }
+
+  // Samo clanovi tima koji mogu da dobiju izabranu akciju.
+  function updateMembers(selectedId) {
+    const type = getChoice("type");
+    fillMemberSelect(memberSelect, [...players, ...officials].filter((m) => actionsOf(m).includes(type)), selectedId);
+  }
 
   // Poluvremena koja su pocela; za kartone i pre i posle meca.
-  function updatePhases() {
-    const selected = phaseSelect.value;
-    const card = isCard(actionSelect.value);
-    phaseSelect.replaceChildren();
-    if (card) addOption(phaseSelect, "BEFORE_MATCH", "Before match");
-    startedHalves.forEach((h) => addOption(phaseSelect, h, HALVES[h].label));
-    if (card && matchEnded) addOption(phaseSelect, "AFTER_MATCH", "After match");
-
-    const values = [...phaseSelect.options].map((o) => o.value);
-    phaseSelect.value = values.includes(selected) ? selected : startedHalves.at(-1) ?? values[0];
+  function updatePhases(previous = getChoice("phase")) {
+    const card = isCard(getChoice("type"));
+    const phases = [
+      ...(card ? ["BEFORE_MATCH"] : []),
+      ...startedHalves,
+      ...(card && matchEnded ? ["AFTER_MATCH"] : []),
+    ];
+    const selected = phases.includes(previous) ? previous : startedHalves.at(-1) ?? phases[0];
+    phaseChoices.replaceChildren(
+      ...phases.map((p) => createChoice("phase", p, PHASE_LABELS[p], { checked: p === selected }))
+    );
   }
 
   // Prikazuje samo polja koja imaju smisla za izabranu akciju.
   function updateVisibility() {
-    const type = actionSelect.value;
-    const half = HALVES[phaseSelect.value];
+    const type = getChoice("type");
+    const half = HALVES[getChoice("phase")];
 
     reasonField.hidden = !isCard(type);
     noteField.hidden = !isCard(type);
     subOffField.hidden = type !== "SUBSTITUTION";
-    minuteField.hidden = !half;
+    minuteRow.hidden = !half;
     minuteInput.required = Boolean(half);
     if (half) {
       minuteInput.min = half.min;
       minuteInput.max = half.max;
+      minuteInput.placeholder = `${half.min} to ${half.max}`;
     }
     // Nadoknada postoji samo u poslednjem minutu poluvremena (45+ ili 90+).
     addedField.hidden = !half || Number(minuteInput.value) !== half.max;
     if (addedField.hidden) addedInput.value = "";
+
+    memberField.firstChild.textContent = type === "SUBSTITUTION" ? "Player coming on" : "Player";
+    submitBtn.textContent = event ? "Save changes" : `Add ${EVENT_LABELS[type].toLowerCase()}`;
   }
 
-  actionSelect.addEventListener("change", () => {
+  actionChoices.addEventListener("change", () => {
+    updateMembers(Number(memberSelect.value));
     updatePhases();
     updateVisibility();
   });
-  phaseSelect.addEventListener("change", updateVisibility);
+  memberSelect.addEventListener("change", () => {
+    updateActions(getChoice("type"));
+    updatePhases();
+    updateVisibility();
+  });
+  phaseChoices.addEventListener("change", updateVisibility);
   minuteInput.addEventListener("input", updateVisibility);
-  updatePhases();
+
+  // ---------- pocetne vrednosti ----------
+  const memberId = event?.memberId ?? member.id; // kod izmene igraca to je onaj ko ULAZI
+  fillMemberSelect(memberSelect, [...players, ...officials], memberId);
+  updateActions(event?.type);
+  updateMembers(memberId);
+  updatePhases(event?.phase);
+  minuteInput.value = event?.minute ?? "";
+  if (event?.reason) reasonSelect.value = event.reason;
+  noteInput.value = event?.note ?? "";
   updateVisibility();
-
-  // ---------- modal ----------
-  const overlay = el("div", { className: "modal-overlay" });
-  const modal = el("div", { className: "team-modal" });
-  const closeBtn = el("button", {
-    className: "team-modal__close",
-    text: "×",
-    attrs: { type: "button", "aria-label": "Close modal" },
-  });
-  modal.appendChild(closeBtn);
-  modal.appendChild(el("h3", { className: "team-modal__title", text: `${member.name} — Add action` }));
-  modal.appendChild(form);
-  overlay.appendChild(modal);
-  document.body.appendChild(overlay);
-
-  const close = () => overlay.remove();
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) close();
-  });
-  closeBtn.addEventListener("click", close);
+  addedInput.value = event?.addedMinute ?? "";
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const type = actionSelect.value;
+    const type = getChoice("type");
     const card = isCard(type);
 
     submitBtn.disabled = true;
@@ -189,20 +240,20 @@ export function openMatchActionForm(matchDetails, memberId, onSubmit) {
     try {
       await onSubmit({
         type,
-        phase: phaseSelect.value,
-        // kod izmene: kliknuti igrac sa klupe ULAZI, a izabrani IZLAZI
-        memberId: member.id,
+        phase: getChoice("phase"),
+        // kod izmene igraca: memberId ULAZI, a relatedMemberId IZLAZI
+        memberId: Number(memberSelect.value),
         relatedMemberId: type === "SUBSTITUTION" ? Number(subOffSelect.value) : null,
-        minute: minuteField.hidden ? null : Number(minuteInput.value),
+        minute: minuteRow.hidden ? null : Number(minuteInput.value),
         addedMinute: addedInput.value ? Number(addedInput.value) : null,
         reason: card ? reasonSelect.value : null,
         note: card ? noteInput.value.trim() || null : null,
       });
-      close();
     } catch (error) {
       errorEl.textContent = error.message;
       errorEl.hidden = false;
       submitBtn.disabled = false;
     }
   });
+  return form;
 }

@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FootballRef.Api.Controllers;
 
-public record CreateEventRequest(
+// Isti podaci za nov dogadjaj i za izmenu postojeceg.
+public record MatchEventRequest(
     [Required] EventType? Type,
     [Required] EventPhase? Phase,
     [Required] int? MemberId,
@@ -41,36 +42,50 @@ public class MatchesController(AppDbContext db) : ControllerBase
     }
 
     [HttpPost("{id:int}/events")]
-    public async Task<ActionResult<MatchResponse>> AddEvent(int id, CreateEventRequest request)
+    public async Task<ActionResult<MatchResponse>> AddEvent(int id, MatchEventRequest request)
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
         var match = await LoadLockedAsync(id);
         if (match is null) return NotFound();
-        if (match.Status == MatchStatus.Played) return Error(StatusCodes.Status409Conflict, "The match is locked.");
-        if (!MatchAccess.CanEdit(match, User)) return Forbid();
+        if (CheckEditable(match) is { } denied) return denied;
 
-        var newEvent = new MatchEvent
-        {
-            MatchId = id,
-            TeamId = match.Lineup.FirstOrDefault(x => x.MemberId == request.MemberId)?.TeamId ?? 0,
-            MemberId = request.MemberId!.Value,
-            RelatedMemberId = request.RelatedMemberId,
-            Type = request.Type!.Value,
-            Phase = request.Phase!.Value,
-            Minute = request.Minute,
-            AddedMinute = request.AddedMinute,
-            Reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim(),
-            Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
-            CreatedById = User.GetUserId(),
-        };
-
-        if (newEvent.RelatedMemberId is { } relatedId
-            && match.Lineup.All(x => x.MemberId != relatedId || x.TeamId != newEvent.TeamId))
-            return Error(StatusCodes.Status400BadRequest, "Both players must be from the same team.");
-        if (MatchRules.ValidateNewEvent(match, newEvent) is { } error)
-            return Error(StatusCodes.Status400BadRequest, error);
+        var newEvent = new MatchEvent { MatchId = id, CreatedById = User.GetUserId() };
+        if (Apply(request, newEvent, match) is { } error) return Error(StatusCodes.Status400BadRequest, error);
 
         db.MatchEvents.Add(newEvent);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return await Get(id);
+    }
+
+    [HttpPut("{id:int}/events/{eventId:int}")]
+    public async Task<ActionResult<MatchResponse>> UpdateEvent(int id, int eventId, MatchEventRequest request)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var match = await LoadLockedAsync(id);
+        if (match is null) return NotFound();
+        if (CheckEditable(match) is { } denied) return denied;
+        if (match.Events.FirstOrDefault(e => e.Id == eventId) is not { } existing) return EventNotFound();
+
+        if (Apply(request, existing, match) is { } error) return Error(StatusCodes.Status400BadRequest, error);
+
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return await Get(id);
+    }
+
+    [HttpDelete("{id:int}/events/{eventId:int}")]
+    public async Task<ActionResult<MatchResponse>> DeleteEvent(int id, int eventId)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var match = await LoadLockedAsync(id);
+        if (match is null) return NotFound();
+        if (CheckEditable(match) is { } denied) return denied;
+        if (match.Events.FirstOrDefault(e => e.Id == eventId) is not { } existing) return EventNotFound();
+
+        if (MatchRules.ValidateRemoval(match, existing) is { } error) return Error(StatusCodes.Status400BadRequest, error);
+
+        db.MatchEvents.Remove(existing);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return await Get(id);
@@ -113,6 +128,34 @@ public class MatchesController(AppDbContext db) : ControllerBase
         await transaction.CommitAsync();
         return await Get(id);
     }
+
+    // Zajednicka provera za dodavanje, izmenu i brisanje dogadjaja; null = sme.
+    private ActionResult? CheckEditable(Match match)
+    {
+        if (match.Status == MatchStatus.Played) return Error(StatusCodes.Status409Conflict, "The match is locked.");
+        return MatchAccess.CanEdit(match, User) ? null : Forbid();
+    }
+
+    // Upisuje podatke iz zahteva u dogadjaj i proverava pravila. Vraca poruku o gresci ili null.
+    private static string? Apply(MatchEventRequest request, MatchEvent e, Match match)
+    {
+        e.TeamId = match.Lineup.FirstOrDefault(x => x.MemberId == request.MemberId)?.TeamId ?? 0;
+        e.MemberId = request.MemberId!.Value;
+        e.RelatedMemberId = request.RelatedMemberId;
+        e.Type = request.Type!.Value;
+        e.Phase = request.Phase!.Value;
+        e.Minute = request.Minute;
+        e.AddedMinute = request.AddedMinute;
+        e.Reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
+        e.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+
+        if (e.RelatedMemberId is { } relatedId && match.Lineup.All(x => x.MemberId != relatedId || x.TeamId != e.TeamId))
+            return "Both players must be from the same team.";
+        return MatchRules.ValidateEvent(match, e);
+    }
+
+    private ObjectResult EventNotFound() =>
+        Error(StatusCodes.Status404NotFound, "This action no longer exists. Refresh the page.");
 
     private void StartHalf(Match match, HalfType half, DateTime now) =>
         db.MatchPhases.Add(new MatchPhase { MatchId = match.Id, Phase = half, StartedAt = now });

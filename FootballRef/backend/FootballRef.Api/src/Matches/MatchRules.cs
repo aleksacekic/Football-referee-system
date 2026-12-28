@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FootballRef.Api.Models;
 
 namespace FootballRef.Api.Matches;
@@ -52,9 +53,9 @@ public static class MatchRules
 
     public static Dictionary<int, PlayerState> GetPlayerStates(Match match) => Replay(match, match.Events).States;
 
-    // Poruka o gresci ako novi dogadjaj nije moguc, inace null.
+    // Poruka o gresci ako dogadjaj (nov ili izmenjen) nije moguc, inace null.
     // Ponovo se prolazi kroz ceo mec, pa naknadno upisan dogadjaj ne moze da pokvari kasnije.
-    public static string? ValidateNewEvent(Match match, MatchEvent e)
+    public static string? ValidateEvent(Match match, MatchEvent e)
     {
         var member = match.Lineup.FirstOrDefault(x => x.MemberId == e.MemberId);
         if (member is null) return "The member is not in the lineup of this match.";
@@ -74,7 +75,30 @@ public static class MatchRules
 
         if (GetPhaseError(match, e) is { } phaseError) return phaseError;
 
-        return Replay(match, match.Events.Append(e)).Error;
+        return GetReplayError(match, match.Events.Where(x => x != e).Append(e), e);
+    }
+
+    // Brisanje ne sme da pokvari druge dogadjaje, npr. izmena posle koje je taj igrac dao gol.
+    public static string? ValidateRemoval(Match match, MatchEvent e) =>
+        GetReplayError(match, match.Events.Where(x => x != e), e);
+
+    private static string? GetReplayError(Match match, IEnumerable<MatchEvent> events, MatchEvent changed)
+    {
+        var (_, error, failed) = Replay(match, events);
+        // Ako smeta neki drugi dogadjaj, korisnik mora da zna koji.
+        return failed is null || failed == changed ? error : $"This conflicts with the {Describe(failed)}. {error}";
+    }
+
+    // Npr. "yellow card at 45+2'" ili "red card before the match".
+    private static string Describe(MatchEvent e)
+    {
+        var name = JsonNamingPolicy.SnakeCaseLower.ConvertName(e.Type.ToString()).Replace('_', ' ');
+        return e.Phase switch
+        {
+            EventPhase.BeforeMatch => $"{name} before the match",
+            EventPhase.AfterMatch => $"{name} after the match",
+            _ => $"{name} at {e.Minute}{(e.AddedMinute is null ? "" : $"+{e.AddedMinute}")}'",
+        };
     }
 
     private static string? GetPhaseError(Match match, MatchEvent e)
@@ -100,17 +124,20 @@ public static class MatchRules
         return null;
     }
 
-    private static (Dictionary<int, PlayerState> States, string? Error) Replay(Match match, IEnumerable<MatchEvent> events)
+    // Error i Failed: prva greska i dogadjaj na kom je nastala.
+    private static (Dictionary<int, PlayerState> States, string? Error, MatchEvent? Failed) Replay(Match match, IEnumerable<MatchEvent> events)
     {
         var states = match.Lineup
             .Where(x => x.Role != LineupRole.Staff)
             .ToDictionary(x => x.MemberId, x => x.Role == LineupRole.Starter ? PlayerState.OnPitch : PlayerState.Bench);
         string? error = null;
+        MatchEvent? failed = null;
 
         PlayerState? StateOf(int memberId) => states.TryGetValue(memberId, out var state) ? state : null;
 
         foreach (var e in InOrder(events))
         {
+            var hadError = error is not null;
             switch (e.Type)
             {
                 case EventType.Substitution:
@@ -135,8 +162,9 @@ public static class MatchRules
                         error ??= "The player must be on the pitch at that minute.";
                     break;
             }
+            if (!hadError && error is not null) failed = e;
         }
 
-        return (states, error);
+        return (states, error, failed);
     }
 }

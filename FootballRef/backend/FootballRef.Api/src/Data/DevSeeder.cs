@@ -47,7 +47,8 @@ public static class DevSeeder
         Squad NewSquad(string name, string shortName, (string First, string Last, int Number, PlayerPosition Position)[] starters,
             (string First, string Last, int Number, PlayerPosition Position)[] bench, (string First, string Last, StaffRole Role)[] staff)
         {
-            var club = new Club { Name = name, ShortName = shortName, LogoPath = "/assets/images/team-1.jpg" };
+            // Bez LogoPath: frontend crta grb u bojama tima.
+            var club = new Club { Name = name, ShortName = shortName };
             var team = new Team { Club = club, Category = TeamCategory.Cadet, Name = name };
             db.Teams.Add(team);
 

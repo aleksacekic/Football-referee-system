@@ -1,0 +1,147 @@
+/* Mali fudbalski elementi (football-view.js): grb, dres, stanje meca, dogadjaji */
+
+/* ---------- grb ---------- */
+.crest {
+  --crest-size: 28px;
+  flex-shrink: 0;
+  display: block;
+  width: var(--crest-size);
+  height: var(--crest-size);
+  object-fit: contain;
+}
+
+/* Klub bez svog grba: stit u bojama dresa */
+.crest--drawn {
+  width: calc(var(--crest-size) * 0.86);
+  margin: 0 calc(var(--crest-size) * 0.07);
+  clip-path: polygon(
+    0 5%, 50% 0, 100% 5%, 100% 56%, 94% 73%, 78% 88%, 50% 100%, 22% 88%, 6% 73%, 0 56%
+  );
+}
+
+.crest--halves {
+  background: linear-gradient(90deg, var(--kit-main) 50%, var(--kit-second) 50%);
+}
+
+.crest--stripes {
+  background: repeating-linear-gradient(90deg, var(--kit-main) 0 20%, var(--kit-second) 20% 40%);
+}
+
+.crest--sash {
+  background: linear-gradient(
+    135deg, var(--kit-main) 38%, var(--kit-second) 38% 60%, var(--kit-main) 60%
+  );
+}
+
+/* ---------- dres sa brojem ---------- */
+.shirt {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 36px;
+  padding-top: 5px;
+  clip-path: polygon(
+    30% 0, 40% 9%, 60% 9%, 70% 0, 100% 20%, 89% 46%, 78% 39%, 78% 100%, 22% 100%, 22% 39%, 11% 46%, 0 20%
+  );
+  background: var(--kit-main);
+  color: var(--kit-number);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- stanje meca ---------- */
+.match-state {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.match-state--live {
+  color: #ff8a8a; /* svetlija crvena: citljiva na tamnom i na terenu */
+  font-weight: 600;
+}
+
+.match-state--live::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--status-live);
+  vertical-align: 1px;
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-state--live::before { animation: none; }
+}
+
+/* ---------- dogadjaji ---------- */
+.event-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.event-icon--yellow-card,
+.event-icon--red-card {
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--card-yellow);
+}
+
+.event-icon--red-card {
+  background: var(--card-red);
+}
+
+.event-icon--goal,
+.event-icon--penalty,
+.event-icon--own-goal,
+.event-icon--missed-penalty {
+  border-radius: 50%;
+  background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 4.4l2.5 1.8-1 2.9h-3l-1-2.9z' fill='%230b1120'/%3E%3Cpath d='M7 4.4V1M9.5 6.2l3.2-1M8.5 9.1l2 2.7M5.5 9.1l-2 2.7M4.5 6.2l-3.2-1' stroke='%230b1120'/%3E%3C/svg%3E");
+}
+
+.event-icon--own-goal {
+  background-color: #fca5a5;
+}
+
+.event-icon--missed-penalty {
+  opacity: 0.45;
+}
+
+.event-icon--substitution {
+  width: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14'%3E%3Cpath d='M5 1l4.500 6H6.700v6H3.300V7H.500z' fill='%2322c55e'/%3E%3Cpath d='M15 13l-4.500-6h2.800V1h3.400v6h2.800z' fill='%23ef4444'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.event-icon--sub-in,
+.event-icon--sub-out {
+  width: 11px;
+  height: 11px;
+  background: var(--status-played);
+  clip-path: polygon(50% 0, 100% 55%, 68% 55%, 68% 100%, 32% 100%, 32% 55%, 0 55%);
+}
+
+.event-icon--sub-out {
+  background: var(--status-live);
+  transform: rotate(180deg);
+}

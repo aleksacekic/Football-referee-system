@@ -5,15 +5,12 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   padding: 1rem 1.25rem;
-  margin-left: 30px;
-  margin-right: 30px;
-  margin-bottom: 10px !important;
-  margin-top: 10px !important;
-  max-width: 1200px;
+  margin: 0 auto 10px;
+  max-width: 900px;
   cursor: pointer;
 
   font-weight: 600;
-  font-size: x-large;
+  font-size: 1.25rem;
   color: var(--text-primary);
 
   -webkit-user-select: none;
@@ -26,15 +23,6 @@
   background-color: rgba(60, 140, 232, 0.12);
 }
 
-@media (max-width: 420px) {
-  .league-preview {
-    margin: 0px;
-    margin-bottom: 10px;
-    font-weight: 700;
-    font-size: large;
-  }
-}
-
 .team-table {
   cursor: pointer;
 }
@@ -42,8 +30,8 @@
 /* --- card wrapper style (usklađeno sa league-preview) --- */
 .league-table {
   display: none;
-  margin: 12px 30px 20px;
-  max-width: 1200px;
+  margin: 0 auto 20px;
+  max-width: 900px;
   background: var(--bg-surface);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
@@ -61,6 +49,7 @@
   border-collapse: collapse;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .standings, .standings th, .standings td {
@@ -155,14 +144,6 @@
   align-items: center;
   gap: 10px;
 }
-.team-logo-standings {
-  width: 36px;
-  height: 36px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: var(--bg-surface-hover);
-  flex-shrink: 0;
-}
 .team-meta {
   display: flex;
   flex-direction: column;
@@ -208,7 +189,10 @@
 }
 
 @media (max-width: 550px) {
-  .standings th.col-pos, .standings td.col-pos { display: none; }
+  .standings thead th.col-pos, .standings td.col-pos { width: 26px; }
+  .standings thead th.col-played, .standings td.col-played { width: 34px; }
+  .standings thead th.col-g, .standings td.col-g { width: 50px; }
+  .standings thead th.col-points, .standings td.col-points { width: 40px; }
   .standings th.col-gd, .standings td.col-gd,
   .standings th.col-w, .standings td.col-w,
   .standings th.col-d, .standings td.col-d,
@@ -221,19 +205,9 @@
     font-size: 0.95rem;
   }
 
-  .team-logo-standings { width: 42px; height: 42px; }
-
-  .standings thead th, .standings td { padding: 8px 10px; font-size: 0.92rem; }
-
-  .p-3 { padding: 0 !important; }
-}
-
-@media (max-width: 420px) {
-  .league-table { margin: 0px; }
+  .standings thead th, .standings td { padding: 10px 6px; font-size: 0.92rem; }
 }
 
 @media (max-width: 360px) {
-  .team-logo-standings { width: 36px; height: 36px; }
   .standings thead th, .standings td { padding: 6px 8px; font-size: 0.9rem; }
-  .league-table { margin: 0px; }
 }

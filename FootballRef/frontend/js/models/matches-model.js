@@ -10,9 +10,17 @@ export async function loadMatchDetails(matchId) {
   return toMatchDetails(await apiFetch(`/matches/${matchId}`));
 }
 
-// Upis dogadjaja i korak meca vracaju osvezen mec; bacaju ApiError ako server odbije.
+// Upis, izmena i brisanje dogadjaja i korak meca vracaju osvezen mec; bacaju ApiError ako server odbije.
 export async function submitMatchEvent(matchId, event) {
   return toMatchDetails(await apiFetch(`/matches/${matchId}/events`, { method: "POST", body: event }));
+}
+
+export async function updateMatchEvent(matchId, eventId, event) {
+  return toMatchDetails(await apiFetch(`/matches/${matchId}/events/${eventId}`, { method: "PUT", body: event }));
+}
+
+export async function deleteMatchEvent(matchId, eventId) {
+  return toMatchDetails(await apiFetch(`/matches/${matchId}/events/${eventId}`, { method: "DELETE" }));
 }
 
 export async function runGameStep(matchId, step) {

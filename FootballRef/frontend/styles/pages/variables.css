@@ -18,6 +18,7 @@
   /* Brend / akcenti */
   --accent-primary: #3c8ce8;
   --accent-primary-dark: #1e4d8b;
+  --accent-primary-strong: #2570c7; /* podloga za beli tekst */
   --accent-teal: #14b8a6;
   --accent-teal-dark: #0d9488;
 
@@ -25,6 +26,12 @@
   --status-live: #ef4444;
   --status-scheduled: #f59e0b;
   --status-played: #22c55e;
+
+  /* Fudbal: teren i kartoni */
+  --pitch: #17603a;
+  --pitch-stripe: #1a6a40;
+  --card-yellow: #facc15;
+  --card-red: #ef4444;
 
   /* Radius */
   --radius-sm: 8px;

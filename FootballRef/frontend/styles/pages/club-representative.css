@@ -210,11 +210,6 @@ input[type="file"] {
   width: auto;
 }
 
-#leagueTable .team-logo-standings {
-  width: 28px;
-  height: 28px;
-}
-
 #leagueTable .team-name-standings {
   white-space: normal;
   font-size: 14px;

@@ -10,23 +10,7 @@ export function el(tag, opts = {}) {
   return e;
 }
 
-const PLAYER_STATE_CLASSES = {
-  SUBBED_OUT: "player-card--subbed-out",
-  SENT_OFF: "player-card--sent-off",
-};
-
-// CSS klasa kartice prema stanju igraca (zamenjen / iskljucen) — stanje racuna server.
-export function applyPlayerState(card, state) {
-  Object.values(PLAYER_STATE_CLASSES).forEach((c) => card.classList.remove(c));
-  if (PLAYER_STATE_CLASSES[state]) card.classList.add(PLAYER_STATE_CLASSES[state]);
-}
-
-// Natpisi za faze meca i za sledeci korak sudije (nextStep sa servera).
-export const PHASE_LABELS = {
-  FIRST_HALF: "1st HALF",
-  SECOND_HALF: "2nd HALF",
-};
-
+// Natpisi za sledeci korak sudije (nextStep sa servera).
 const GAME_STEP_LABELS = {
   START_FIRST_HALF: "START GAME",
   END_FIRST_HALF: "END 1st HALF",
@@ -42,7 +26,7 @@ export function createGameStepButton(matchDetails, onGameStep) {
   if (!matchDetails.canRunNextStep) return null;
   const step = matchDetails.nextGameStep;
 
-  const wrap = el("div");
+  const wrap = el("div", { className: "game-step" });
   const btn = el("button", {
     className: "start-game-button",
     text: GAME_STEP_LABELS[step],

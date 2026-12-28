@@ -1,239 +1,202 @@
-import { el, createGameStepButton, applyPlayerState } from "./common-view.js";
-import { openMatchActionForm } from "./match-action-form.js";
+import { el, createGameStepButton } from "./common-view.js";
+import { createCrest, createEventBadge, createMatchState, createShirt } from "./football-view.js";
+import { openMemberActions } from "./member-actions-view.js";
+import { openModal } from "./modal-view.js";
+import { formatDate, formatShortDate } from "../models/dates.js";
 
-function buildResultBlock(matchDetails) {
-  const result = el("div", { className: "result" });
+// Detalji jednog meca: rezultat na terenu, sledeci korak, podaci i postave.
+// Isti prikaz koriste modal sa dashboard-a i kartice u tabovima "Scheduled" / "Past".
 
-  const leftLogo = el("div", { className: "team-logo-container" });
-  leftLogo.appendChild(
-    el("img", {
-      className: "team-logo",
-      attrs: { src: matchDetails.teams.home.logo, alt: matchDetails.teams.home.name },
-    })
+const PHASE_LABELS = { FIRST_HALF: "1st half", SECOND_HALF: "2nd half" };
+
+// Igraci koji vise nisu na terenu su izbledeli.
+const OFF_PITCH = ["SUBBED_OUT", "SENT_OFF"];
+
+function createScoreboard(match) {
+  const { home, away, score } = match.teams;
+  const team = (t) => {
+    const node = el("div", { className: "scoreboard-team" });
+    node.appendChild(createCrest(t));
+    node.appendChild(el("div", { text: t.name }));
+    return node;
+  };
+
+  // Pre pocetka je u krugu vreme pocetka, posle toga rezultat.
+  const scheduled = match.status === "SCHEDULED";
+  const center = el("div", { className: "scoreboard-center" });
+  center.appendChild(el("div", { className: "scoreboard-score", text: scheduled ? match.time : score }));
+  center.appendChild(
+    createMatchState(match) ?? el("div", { className: "match-state", text: formatShortDate(match.date) })
   );
-  result.appendChild(leftLogo);
-  result.appendChild(
-    el("div", { className: "team-name team-name1", text: matchDetails.teams.home.name })
-  );
 
-  const scoreWrap = el("div", { className: "result-numbers-container" });
-  const scoreEl = el("div", { className: "result-numbers", text: matchDetails.teams.score });
-  scoreWrap.appendChild(scoreEl);
-  result.appendChild(scoreWrap);
-
-  result.appendChild(
-    el("div", { className: "team-name team-name2", text: matchDetails.teams.away.name })
-  );
-
-  const rightLogo = el("div", { className: "team-logo-container" });
-  rightLogo.appendChild(
-    el("img", {
-      className: "team-logo",
-      attrs: { src: matchDetails.teams.away.logo, alt: matchDetails.teams.away.name },
-    })
-  );
-  result.appendChild(rightLogo);
-
-  return { result, scoreEl };
+  const board = el("div", { className: "scoreboard" });
+  board.append(team(home), center, team(away));
+  return board;
 }
 
-function buildPlayerCard(player, isSub, editable, onMemberClick) {
-  const li = el("li", {
-    className: isSub ? "player-card substitute" : "player-card",
-    attrs: { "data-member-id": String(player.id) },
+function createInfoPanel(match) {
+  const panel = el("div");
+
+  const facts = el("dl", { className: "match-facts" });
+  [
+    ["Kick-off", `${formatDate(match.date)}, ${match.time}`],
+    ["Stadium", match.stadium],
+    ["Competition", match.competition],
+    ["Round", String(match.round)],
+    ...match.officials.map((o) => [o.role, o.name]),
+  ].forEach(([label, value]) => {
+    const fact = el("div");
+    fact.appendChild(el("dt", { text: label }));
+    fact.appendChild(el("dd", { text: value }));
+    facts.appendChild(fact);
   });
-  applyPlayerState(li, player.state);
-  li.appendChild(
-    el("img", {
-      className: "player-photo",
-      attrs: { src: "/assets/images/avatar-placeholder.jpg", alt: player.name },
-    })
+  panel.appendChild(facts);
+
+  const table = el("table", { className: "match-phases" });
+  const head = el("tr");
+  ["Half", "Start", "End", "Added", "Score"].forEach((text) =>
+    head.appendChild(el("th", { text, attrs: { scope: "col" } }))
   );
-  li.appendChild(el("div", { className: "player-number", text: String(player.num || "") }));
+  table.appendChild(el("thead")).appendChild(head);
 
-  const info = el("div", { className: "player-info" });
-  info.appendChild(el("div", { className: "player-name", text: player.name }));
-  info.appendChild(el("div", { className: "player-action", text: player.action || "" }));
-  li.appendChild(info);
-
-  if (editable) {
-    li.style.cursor = "pointer";
-    li.addEventListener("click", () => onMemberClick(player.id));
-  }
-  return li;
+  // Uvek oba poluvremena; crtica = jos nije pocelo ili zavrseno.
+  const body = table.appendChild(el("tbody"));
+  Object.entries(PHASE_LABELS).forEach(([phase, label]) => {
+    const data = match.matchTimes.find((t) => t.phase === phase) ?? {};
+    const row = el("tr");
+    row.appendChild(el("th", { text: label, attrs: { scope: "row" } }));
+    [data.start, data.end, data.extra, data.result].forEach((value) =>
+      row.appendChild(el("td", { text: value || "–" }))
+    );
+    body.appendChild(row);
+  });
+  panel.appendChild(table);
+  return panel;
 }
 
-function buildOfficialItem(official, editable, onMemberClick) {
-  const li = el("li", {
-    className: "official-item",
-    attrs: { "data-member-id": String(official.id) },
+// Jedan red: dres (ili uloga u stabu), ime, dogadjaji. Ako korisnik sme da menja mec,
+// red je dugme; klik hvata onaj ko prikazuje detalje (data-member-id).
+function createMemberRow(member, team, canEdit) {
+  const row = el(canEdit ? "button" : "div", {
+    className: OFF_PITCH.includes(member.state) ? "member member--off" : "member",
+    attrs: { "data-member-id": String(member.id), ...(canEdit && { type: "button", title: "Add or edit actions" }) },
   });
-  li.appendChild(el("div", { className: "official-role", text: official.role || "Official" }));
-  li.appendChild(el("div", { className: "official-name", text: official.name || "" }));
-  li.appendChild(el("div", { className: "official-action", text: official.action || "" }));
+  if (member.lineupRole !== "STAFF") row.appendChild(createShirt(team.short, member.num));
 
-  if (editable) {
-    li.style.cursor = "pointer";
-    li.addEventListener("click", () => onMemberClick(official.id));
-  }
-  return li;
+  const main = el("span", { className: "member-main" });
+  main.appendChild(el("span", { className: "member-name", text: member.captain ? `${member.name} (C)` : member.name }));
+  const details = [member.role, ...member.events.map((e) => e.detail)].filter(Boolean).join(". ");
+  if (details) main.appendChild(el("span", { className: "member-detail", text: details }));
+  row.appendChild(main);
+
+  const events = el("span", { className: "member-events" });
+  member.events.forEach((e) => events.appendChild(createEventBadge(e)));
+  row.appendChild(events);
+  return row;
 }
 
-function buildPlayersSection(sidePlayers, editable, onMemberClick) {
-  const wrapper = el("div", { className: "players" });
-
-  const startSection = el("section", { className: "players-block" });
-  startSection.appendChild(el("h5", { className: "players-block-title", text: "Starting lineup" }));
-  const ulStart = el("ul", { className: "players-list" });
-  sidePlayers.starting.forEach((p) =>
-    ulStart.appendChild(buildPlayerCard(p, false, editable, onMemberClick))
-  );
-  startSection.appendChild(ulStart);
-  wrapper.appendChild(startSection);
-
-  const subSection = el("section", { className: "players-block" });
-  subSection.appendChild(el("h5", { className: "players-block-title", text: "Substitutes" }));
-  const ulSubs = el("ul", { className: "players-list" });
-  sidePlayers.substitutes.forEach((p) =>
-    ulSubs.appendChild(buildPlayerCard(p, true, editable, onMemberClick))
-  );
-  subSection.appendChild(ulSubs);
-  wrapper.appendChild(subSection);
-
-  const offSection = el("section", { className: "players-block" });
-  offSection.appendChild(el("h5", { className: "players-block-title", text: "Team officials" }));
-  const ulOff = el("ul", { className: "officials-list" });
-  sidePlayers.officials.forEach((o) => ulOff.appendChild(buildOfficialItem(o, editable, onMemberClick)));
-  offSection.appendChild(ulOff);
-  wrapper.appendChild(offSection);
-
-  return wrapper;
+function createLineupPanel(match, side) {
+  const panel = el("div");
+  const { starting, substitutes, officials } = match.players[side];
+  [
+    ["Starting lineup", starting],
+    ["Substitutes", substitutes],
+    ["Team officials", officials],
+  ].forEach(([title, members]) => {
+    if (members.length === 0) return;
+    const section = el("section", { className: "lineup" });
+    section.appendChild(el("h4", { text: title }));
+    const list = el("ul");
+    members.forEach((m) =>
+      list.appendChild(el("li")).appendChild(createMemberRow(m, match.teams[side], match.canEdit))
+    );
+    section.appendChild(list);
+    panel.appendChild(section);
+  });
+  if (!panel.children.length) panel.appendChild(el("p", { className: "empty-text", text: "No lineup yet." }));
+  return panel;
 }
 
-// Posle svakog dogadjaja akcije i stanje na SVIM karticama citamo iz podataka.
-// Tako izmena upise "IN" kod igraca koji ulazi i "OUT" kod onog koji izlazi,
-// a prikaz i podaci ne mogu da se razidju.
-function refreshMemberCards(root, details) {
-  const byId = new Map();
-  ["home", "away"].forEach((side) => {
-    const { starting, substitutes, officials } = details.players[side];
-    [...starting, ...substitutes, ...officials].forEach((m) => byId.set(m.id, m));
-  });
+// Otvoren unutrasnji tab: "info", "home" ili "away".
+export function getActiveTab(details) {
+  return details.querySelector(".match-tab.active").dataset.target;
+}
 
-  root.querySelectorAll("[data-member-id]").forEach((card) => {
-    const member = byId.get(Number(card.dataset.memberId));
-    if (!member) return;
-    const actionEl = card.querySelector(".player-action, .official-action");
-    if (actionEl) actionEl.textContent = member.action;
-    if (card.classList.contains("player-card")) applyPlayerState(card, member.state);
+export function selectTab(details, target) {
+  details.querySelectorAll(".match-tab").forEach((tab) => {
+    const active = tab.dataset.target === target;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
   });
+  details.querySelectorAll(".match-panel").forEach((panel) => {
+    panel.hidden = panel.dataset.panel !== target;
+  });
+}
+
+// onGameStep(matchId, step) — async; vidi createGameStepButton.
+export function createMatchDetails(match, { onGameStep } = {}) {
+  const root = el("div", { className: "match-details", attrs: { "data-match-id": String(match.id) } });
+  root.appendChild(createScoreboard(match));
+
+  // Odmah ispod rezultata, da sudija na telefonu ne mora da skroluje do njega.
+  const stepButton = onGameStep && createGameStepButton(match, onGameStep);
+  if (stepButton) root.appendChild(stepButton);
+
+  const tabs = el("div", { className: "match-tabs", attrs: { role: "tablist" } });
+  root.appendChild(tabs);
+  [
+    ["info", "Info", createInfoPanel(match)],
+    ["home", match.teams.home.name, createLineupPanel(match, "home")],
+    ["away", match.teams.away.name, createLineupPanel(match, "away")],
+  ].forEach(([target, label, content]) => {
+    tabs.appendChild(
+      el("button", { className: "match-tab", text: label, attrs: { type: "button", role: "tab", "data-target": target } })
+    );
+    const panel = el("div", { className: "match-panel", attrs: { role: "tabpanel", "data-panel": target } });
+    panel.appendChild(content);
+    root.appendChild(panel);
+  });
+  tabs.addEventListener("click", (e) => {
+    const tab = e.target.closest(".match-tab");
+    if (tab) selectTab(root, tab.dataset.target);
+  });
+  selectTab(root, "info");
+  return root;
 }
 
 // callbacks:
-//   onActionAdded(event) -> Promise sa osvezenim detaljima meca
+//   eventActions: { onAdd, onEdit, onDelete }, vidi openMemberActions
 //   onGameStep(matchId, step) -> Promise; START GAME / END 1st HALF / ... / LOCK
-export function showMatchDetailsModal(matchDetails, { onActionAdded, onGameStep } = {}) {
-  const overlay = el("div", { className: "modal-overlay" });
-  const modal = el("div", {
-    className: "team-modal team-modal--wide",
+export function showMatchDetailsModal(match, { eventActions, onGameStep }) {
+  const { modal, close } = openModal(`${match.teams.home.name} - ${match.teams.away.name}`, {
+    className: "team-modal--wide match-modal",
   });
 
-  const closeBtn = el("button", {
-    className: "team-modal__close",
-    text: "×",
-    attrs: { type: "button", "aria-label": "Close modal" },
-  });
-  modal.appendChild(closeBtn);
-
-  modal.appendChild(
-    el("h3", {
-      className: "team-modal__title",
-      text: `${matchDetails.teams.home.name} - ${matchDetails.teams.away.name}`,
-    })
-  );
-
-  const { result, scoreEl } = buildResultBlock(matchDetails);
-  modal.appendChild(result);
-
-  const info = el("div", { className: "other-info" });
-  info.appendChild(el("span", { text: `Status: ${matchDetails.status}` }));
-  info.appendChild(el("span", { text: `Date: ${matchDetails.datetime}` }));
-  info.appendChild(el("span", { text: `Round: ${matchDetails.round}` }));
-  info.appendChild(el("span", { text: `Competition: ${matchDetails.competition}` }));
-  info.appendChild(el("span", { text: `Stadium: ${matchDetails.stadium}` }));
-  modal.appendChild(info);
-
-  const refBox = el("div", { className: "referee-info" });
-  (matchDetails.officials || []).forEach((o) => refBox.appendChild(el("span", { text: o })));
-  modal.appendChild(refBox);
-
-  const editable = matchDetails.canEdit;
-
-  // TABOVI HOME / AWAY
-  const tabsWrap = el("div", { className: "match-tabs" });
-  const tabsUl = el("ul", { className: "nav match-tabs-list" });
-
-  const homeLi = el("li");
-  const homeBtn = el("button", { className: "nav-link-match active", text: "HOME" });
-  homeLi.appendChild(homeBtn);
-
-  const awayLi = el("li");
-  const awayBtn = el("button", { className: "nav-link-match", text: "AWAY" });
-  awayLi.appendChild(awayBtn);
-
-  tabsUl.appendChild(homeLi);
-  tabsUl.appendChild(awayLi);
-  tabsWrap.appendChild(tabsUl);
-  modal.appendChild(tabsWrap);
-
-  // Uvek najsvezija verzija detalja meca — menja se posle svakog dogadjaja,
-  // da bi lista "ko je na terenu" bila tacna i za sledecu izmenu.
-  let current = matchDetails;
-
-  function handleMemberClick(memberId) {
-    openMatchActionForm(current, memberId, async (event) => {
-      current = await onActionAdded(event);
-      refreshMemberCards(modal, current);
-      scoreEl.textContent = current.teams.score;
+  // Posle koraka meca modal se zatvara, a controller osvezava sve prikaze.
+  const buildDetails = (m) =>
+    createMatchDetails(m, {
+      onGameStep: async (matchId, step) => {
+        await onGameStep(matchId, step);
+        close();
+      },
     });
-  }
 
-  const homePanel = el("div", { className: "tab-panel active" });
-  homePanel.appendChild(buildPlayersSection(matchDetails.players.home, editable, handleMemberClick));
+  let current = match;
+  let details = modal.appendChild(buildDetails(current));
 
-  const awayPanel = el("div", { className: "tab-panel hidden" });
-  awayPanel.appendChild(buildPlayersSection(matchDetails.players.away, editable, handleMemberClick));
+  // Posle svake akcije crtamo sve ponovo iz podataka, a otvoren tab ostaje.
+  const thenRedraw = (action) => async (...args) => {
+    current = await action(...args);
+    const fresh = buildDetails(current);
+    selectTab(fresh, getActiveTab(details));
+    details.replaceWith(fresh);
+    details = fresh;
+    return current;
+  };
+  const actions = Object.fromEntries(Object.entries(eventActions).map(([name, fn]) => [name, thenRedraw(fn)]));
 
-  modal.appendChild(homePanel);
-  modal.appendChild(awayPanel);
-
-  function showSide(showHome) {
-    homeBtn.classList.toggle("active", showHome);
-    awayBtn.classList.toggle("active", !showHome);
-    homePanel.classList.toggle("hidden", !showHome);
-    homePanel.classList.toggle("active", showHome);
-    awayPanel.classList.toggle("hidden", showHome);
-    awayPanel.classList.toggle("active", !showHome);
-  }
-  homeBtn.addEventListener("click", () => showSide(true));
-  awayBtn.addEventListener("click", () => showSide(false));
-
-  // Dugme za sledeci korak meca — isto kao u tabu "My scheduled matches".
-  // Posle klika modal se zatvara, a controller osvezava sve prikaze.
-  if (onGameStep) {
-    const stepBtn = createGameStepButton(matchDetails, async (matchId, step) => {
-      await onGameStep(matchId, step);
-      overlay.remove();
-    });
-    if (stepBtn) modal.appendChild(stepBtn);
-  }
-
-  overlay.appendChild(modal);
-  document.body.appendChild(overlay);
-
-  const close = () => overlay.remove();
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) close();
+  modal.addEventListener("click", (e) => {
+    const member = e.target.closest("[data-member-id]");
+    if (member && current.canEdit) openMemberActions(current, Number(member.dataset.memberId), actions);
   });
-  closeBtn.addEventListener("click", close);
 }

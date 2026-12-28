@@ -1,5 +1,6 @@
 import {
   initCalendar,
+  toCalendarEvent,
   renderMatchesOnDashboard,
   renderPastMatches,
   renderScheduledMatches,
@@ -7,8 +8,15 @@ import {
 } from "../views/matches-view.js";
 import { showPageError, hidePageError } from "../views/common-view.js";
 import { showMatchDetailsModal } from "../views/match-details-view.js";
-import { openMatchActionForm } from "../views/match-action-form.js";
-import { loadMatches, loadMatchDetails, submitMatchEvent, runGameStep } from "../models/matches-model.js";
+import { openMemberActions } from "../views/member-actions-view.js";
+import {
+  loadMatches,
+  loadMatchDetails,
+  submitMatchEvent,
+  updateMatchEvent,
+  deleteMatchEvent,
+  runGameStep,
+} from "../models/matches-model.js";
 import { todayIso } from "../models/dates.js";
 import { refreshLeagues } from "./leagues-controller.js";
 
@@ -27,18 +35,10 @@ function highlightSelectedDay(dateStr) {
   }
 }
 
-function toCalendarEvents() {
-  return matches.map((m) => ({
-    id: String(m.id),
-    title: `${m.teams.home.name} - ${m.teams.away.name}`,
-    start: m.date,
-    extendedProps: { matchId: m.id, status: m.status },
-  }));
-}
-
 function renderDashboardPanel() {
   renderMatchesOnDashboard(
     matches.filter((m) => m.date === selectedDate),
+    selectedDate,
     "#matches-panel"
   );
 }
@@ -51,7 +51,7 @@ async function loadAndRenderMatches() {
 
   if (calendarInstance) {
     calendarInstance.removeAllEvents();
-    calendarInstance.addEventSource(toCalendarEvents());
+    calendarInstance.addEventSource(matches.map(toCalendarEvent));
   }
 }
 
@@ -73,17 +73,25 @@ async function handleGameStep(matchId, step) {
   await refreshAllViews();
 }
 
-async function addEvent(matchId, event) {
-  const updated = await submitMatchEvent(matchId, event);
-  await refreshAllViews();
-  return updated;
+// Upis, izmena i brisanje akcija jednog meca; svaka vraca osvezen mec.
+function getEventActions(matchId) {
+  const thenRefresh = (request) => async (...args) => {
+    const updated = await request(matchId, ...args);
+    await refreshAllViews();
+    return updated;
+  };
+  return {
+    onAdd: thenRefresh(submitMatchEvent),
+    onEdit: thenRefresh(updateMatchEvent),
+    onDelete: thenRefresh(deleteMatchEvent),
+  };
 }
 
 async function openMatchModal(matchId) {
   try {
     const details = await loadMatchDetails(matchId);
     showMatchDetailsModal(details, {
-      onActionAdded: (event) => addEvent(details.id, event),
+      eventActions: getEventActions(details.id),
       onGameStep: handleGameStep,
     });
   } catch (error) {
@@ -97,17 +105,16 @@ export async function initMatches() {
   initMatchClickHandler("#matches-panel", openMatchModal);
 
   calendarInstance = initCalendar("#calendar", {
-    initialEvents: toCalendarEvents(),
+    initialEvents: matches.map(toCalendarEvent),
     onDateClick(info) {
       selectedDate = info.dateStr;
       highlightSelectedDay(selectedDate);
       renderDashboardPanel();
     },
-    onEventClick(event) {
-      openMatchModal(event.extendedProps.matchId);
-    },
+    onMatchClick: openMatchModal,
+    // i posle promene meseca, jer kalendar tada crta nove kucice
+    onMonthChange: () => highlightSelectedDay(selectedDate),
   });
-  highlightSelectedDay(selectedDate);
 
   const dashboardTab = document.getElementById("tab-dashboard");
   if (dashboardTab) {
@@ -123,12 +130,12 @@ export async function initMatches() {
 // pa bi se otvarale dve forme jedna preko druge.
 const MATCH_TAB_ROOTS = [".scheduled-matches-root", ".past-matches-root"];
 
-// Ista forma kao u modalu. Da li mec sme da se menja odlucuje server (canEdit).
+// Isti prozor kao iz modala. Da li mec sme da se menja odlucuje server (canEdit).
 async function handleMemberClick(matchId, memberId) {
   if (!matches.find((m) => m.id === matchId)?.canEdit) return;
   try {
     const details = await loadMatchDetails(matchId); // najsvezije: ko je sada na terenu
-    openMatchActionForm(details, memberId, (event) => addEvent(matchId, event));
+    openMemberActions(details, memberId, getEventActions(matchId));
   } catch (error) {
     showPageError(error.message);
   }
@@ -140,7 +147,7 @@ export function initMatchTabActions(rootSelectors = MATCH_TAB_ROOTS) {
     if (!root) return;
     root.addEventListener("click", (e) => {
       const item = e.target.closest("[data-member-id]");
-      const matchId = item?.closest(".match-info")?.dataset.matchId;
+      const matchId = item?.closest(".match-details")?.dataset.matchId;
       if (item && matchId) handleMemberClick(Number(matchId), Number(item.dataset.memberId));
     });
   });

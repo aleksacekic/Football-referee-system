@@ -1,0 +1,88 @@
+import { el } from "./common-view.js";
+
+// Mali fudbalski elementi koje dele mecevi, kalendar, tabela i stranica kluba:
+// grb, dres sa brojem, stanje meca i ikonice dogadjaja. Izgled je u football.css.
+
+// Boje dresa: glavna, druga i boja broja. Tim bez svog grba dobija boje iz skracenice,
+// pa isti tim svuda izgleda isto. Nema zelene, jer grb stoji i na zelenom terenu.
+const KITS = [
+  ["#e2e8f0", "#334155", "#0b1120"],
+  ["#facc15", "#1e3a8a", "#0b1120"],
+  ["#9f1239", "#7dd3fc", "#ffffff"],
+  ["#dc2626", "#f8fafc", "#ffffff"],
+  ["#f97316", "#1f2937", "#0b1120"],
+  ["#7dd3fc", "#f8fafc", "#0b1120"],
+  ["#2563eb", "#f8fafc", "#ffffff"],
+];
+const CREST_PATTERNS = ["halves", "stripes", "sash"];
+
+function hash(text) {
+  return [...(text ?? "")].reduce((sum, char) => (sum * 41 + char.codePointAt(0)) % 9973, 7);
+}
+
+function applyKit(node, short) {
+  const [main, second, number] = KITS[hash(short) % KITS.length];
+  node.style.setProperty("--kit-main", main);
+  node.style.setProperty("--kit-second", second);
+  node.style.setProperty("--kit-number", number);
+}
+
+function createDrawnCrest(short) {
+  const pattern = CREST_PATTERNS[hash(short) % CREST_PATTERNS.length];
+  const crest = el("span", {
+    className: `crest crest--drawn crest--${pattern}`,
+    attrs: { "aria-hidden": "true" },
+  });
+  applyKit(crest, short);
+  return crest;
+}
+
+// Grb tima; ime uvek stoji pored, pa je za citace ekrana samo ukras.
+export function createCrest({ short, logo }) {
+  if (!logo) return createDrawnCrest(short);
+  const img = el("img", { className: "crest", attrs: { src: logo, alt: "" } });
+  img.addEventListener("error", () => img.replaceWith(createDrawnCrest(short)));
+  return img;
+}
+
+export function createShirt(short, number) {
+  const shirt = el("span", { className: "shirt", text: String(number) });
+  applyKit(shirt, short);
+  return shirt;
+}
+
+const LIVE_STATE_LABELS = {
+  END_FIRST_HALF: "1st half",
+  START_SECOND_HALF: "Half-time",
+  END_GAME: "2nd half",
+  LOCK: "Not locked",
+};
+
+// "1st half", "Half-time", "Full time"... Zakazan mec nema stanje (null).
+export function createMatchState(match) {
+  if (match.status === "SCHEDULED") return null;
+  const live = match.status === "LIVE";
+  return el("span", {
+    className: live ? "match-state match-state--live" : "match-state",
+    text: live ? LIVE_STATE_LABELS[match.nextGameStep] : "Full time",
+  });
+}
+
+// Dogadjaji koji dele istu ikonicu razlikuju se kratkim dodatkom.
+const EVENT_SUFFIXES = { OWN_GOAL: " OG", PENALTY: " P", MISSED_PENALTY: " missed P" };
+
+export function createEventIcon(type) {
+  return el("span", {
+    className: `event-icon event-icon--${type.toLowerCase().replaceAll("_", "-")}`,
+    attrs: { "aria-hidden": "true" },
+  });
+}
+
+// Ikonica i minut, npr. zuti karton 20'
+export function createEventBadge({ type, label, when }) {
+  const badge = el("span", { className: "event-badge", attrs: { title: label } });
+  badge.appendChild(createEventIcon(type));
+  badge.appendChild(el("span", { className: "visually-hidden", text: label }));
+  badge.append(`${when}${EVENT_SUFFIXES[type] ?? ""}`);
+  return badge;
+}
