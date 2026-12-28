@@ -7,6 +7,8 @@ using FootballRef.Api.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,6 +40,14 @@ public static class AuthSetup
             options.Events.OnRedirectToAccessDenied = context => SetStatus(context.Response, StatusCodes.Status403Forbidden);
             options.Events.OnValidatePrincipal = ValidateUserAsync;
         });
+
+        // U razvoju kljucevi ostaju u fajlovima na racunaru.
+        if (!environment.IsDevelopment())
+        {
+            services.AddDataProtection().SetApplicationName("FootballRef");
+            services.AddOptions<KeyManagementOptions>()
+                .Configure<IServiceScopeFactory>((options, scopes) => options.XmlRepository = new DbKeyRepository(scopes));
+        }
 
         // Sve trazi prijavu, osim onoga sto je izricito [AllowAnonymous].
         services.AddAuthorizationBuilder()

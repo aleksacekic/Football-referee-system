@@ -31,9 +31,43 @@ body {
   text-align: center;
 }
 
-.match-bar .action-link {
+.back-button {
+  position: relative;
   justify-self: start;
-  font-weight: 600;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--bg-surface-raised);
+  border-radius: 10px;
+  color: var(--text-primary);
+  transition: background-color 0.15s ease;
+}
+
+/* dugme je malo, ali prst ima 48px */
+.back-button::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.back-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.back-button:hover {
+  background: var(--accent-primary-dark);
+  color: var(--text-primary);
+}
+
+.back-button:active {
+  transform: scale(0.94);
+}
+
+.back-button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
 #matchReport {

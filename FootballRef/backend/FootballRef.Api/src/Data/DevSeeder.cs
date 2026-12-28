@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FootballRef.Api.Data;
 
-// Pocetni podaci za razvoj: dotnet run -- --seed
-// Radi samo u Development okruzenju i samo nad praznom bazom.
+// Izmisljeni podaci za razvoj (dotnet run -- --seed) i za javni demo (Demo:Enabled).
+// Radi samo nad praznom bazom.
 public static class DevSeeder
 {
     private sealed record Squad(Team Team, List<Member> Starters, List<Member> Bench, List<Member> Staff);

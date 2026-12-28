@@ -27,6 +27,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AssessmentNote> AssessmentNotes => Set<AssessmentNote>();
     public DbSet<AssessmentSituation> AssessmentSituations => Set<AssessmentSituation>();
     public DbSet<AssessmentRating> AssessmentRatings => Set<AssessmentRating>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
     {
@@ -50,6 +51,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ToTable(t => t.HasCheckConstraint("ck_referee_unavailability_dates", "date_to >= date_from")));
 
         b.Entity<ClubRepresentative>().HasKey(x => new { x.ClubId, x.UserId });
+        b.Entity<DataProtectionKey>().Property(x => x.Xml).HasMaxLength(4000);
 
         // ---------- klubovi i takmicenja ----------
         b.Entity<Club>().HasIndex(x => x.Name).IsUnique();
