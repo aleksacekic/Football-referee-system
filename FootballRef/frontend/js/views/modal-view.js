@@ -35,9 +35,9 @@ export function openModal(label, { className = "", role = "dialog" } = {}) {
   return { modal, close };
 }
 
-// Obavezno pitanje pre brisanja. onConfirm() — async; ako baci gresku,
+// Pitanje pre necega sto ne moze da se vrati. onConfirm() — async; ako baci gresku,
 // prozor ostaje otvoren i prikazuje poruku.
-export function confirmDelete({ title, text, onConfirm }) {
+export function confirmAction({ title, text, label, buttonClass = "submit-button", onConfirm }) {
   const { modal, close } = openModal(title, { className: "confirm-modal", role: "alertdialog" });
   modal.appendChild(el("h3", { className: "team-modal__title", text: title }));
   modal.appendChild(el("p", { text }));
@@ -46,14 +46,14 @@ export function confirmDelete({ title, text, onConfirm }) {
   modal.appendChild(errorEl);
 
   const cancelBtn = el("button", { className: "secondary-button", text: "Cancel", attrs: { type: "button" } });
-  const deleteBtn = el("button", { className: "danger-button", text: "Delete", attrs: { type: "button" } });
+  const confirmBtn = el("button", { className: buttonClass, text: label, attrs: { type: "button" } });
   const buttons = modal.appendChild(el("div", { className: "button-row" }));
-  buttons.append(cancelBtn, deleteBtn);
+  buttons.append(cancelBtn, confirmBtn);
 
-  cancelBtn.focus(); // slucajan Enter ne sme da obrise
+  cancelBtn.focus(); // slucajan Enter ne sme da potvrdi
   cancelBtn.addEventListener("click", close);
-  deleteBtn.addEventListener("click", async () => {
-    deleteBtn.disabled = true;
+  confirmBtn.addEventListener("click", async () => {
+    confirmBtn.disabled = true;
     errorEl.hidden = true;
     try {
       await onConfirm();
@@ -61,7 +61,12 @@ export function confirmDelete({ title, text, onConfirm }) {
     } catch (error) {
       errorEl.textContent = error.message;
       errorEl.hidden = false;
-      deleteBtn.disabled = false;
+      confirmBtn.disabled = false;
     }
   });
+}
+
+// Obavezno pre svakog brisanja.
+export function confirmDelete(options) {
+  confirmAction({ ...options, label: "Delete", buttonClass: "danger-button" });
 }

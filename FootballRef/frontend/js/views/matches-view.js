@@ -1,6 +1,7 @@
 import { el } from "./common-view.js";
 import { createCrest, createMatchState } from "./football-view.js";
-import { createCalendarLink, createMapLink, createMatchDetails, getActiveTab, selectTab } from "./match-details-view.js";
+import { createCalendarLink, createMapLink, createMatchDetails } from "./match-details-view.js";
+import { getActiveTab, selectTab } from "./tabs-view.js";
 import { addDays, daysUntil, formatDate, formatDay, formatShortDate } from "../models/dates.js";
 
 // ---------- KALENDAR ----------

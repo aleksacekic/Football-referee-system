@@ -41,6 +41,17 @@ public static class MatchAccess
     public static bool CanEditMileage(Match match, MatchOfficial official, ClaimsPrincipal user) =>
         match.Status == MatchStatus.Played && official.UserId == user.GetUserId();
 
+    public static bool IsDelegate(Match match, ClaimsPrincipal user) => RoleOf(match, user) == OfficialRole.Delegate;
+
+    // Ocenjuje samo delegat tog meca, kad je mec zakljucan, i to dok ocenu ne posalje.
+    public static bool CanAssess(Match match, MatchOfficial official, ClaimsPrincipal user) =>
+        match.Status == MatchStatus.Played && IsDelegate(match, user)
+        && AssessmentRules.GetParts(official.Role).Count > 0 && official.Assessment?.SubmittedAt is null;
+
+    // Nacrt vidi samo delegat, a poslatu ocenu jos i taj sudija i admin. Ostali na mecu je ne vide.
+    public static bool CanSeeAssessment(Match match, MatchOfficial official, ClaimsPrincipal user) =>
+        IsDelegate(match, user) || (official.Assessment?.SubmittedAt is not null && CanSeePrivate(official.UserId, user));
+
     private static OfficialRole? RoleOf(Match match, ClaimsPrincipal user)
     {
         var userId = user.GetUserId();

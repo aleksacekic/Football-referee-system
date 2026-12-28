@@ -1,0 +1,311 @@
+/* Prozor sa ocenom i izvestajem delegata o sudiji (assessment-view.js) */
+
+/* stalna visina, da prozor ne skace od taba do taba */
+.assessment-modal {
+  display: flex;
+  flex-direction: column;
+  max-width: 980px;
+  height: min(90vh, 760px);
+}
+
+.assessment-header {
+  padding-right: 40px; /* mesto za dugme × */
+}
+
+.assessment-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.assessment-header p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.assessment-form {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ---------- tabovi: kad ne staju u red, pomeraju se prstom ---------- */
+.assessment-form .match-tabs {
+  position: relative; /* selectTab racuna polozaj taba u odnosu na traku */
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.assessment-form .match-tab {
+  flex: none;
+  margin-bottom: 0;
+  padding: 12px 11px;
+  font-size: 0.95rem;
+}
+
+/* ---------- jedan deo ---------- */
+.assessment-part {
+  display: grid;
+  gap: 18px;
+}
+
+.assessment-part p {
+  margin: 0;
+}
+
+.assessment-title {
+  max-width: 80ch;
+  font-weight: 600;
+}
+
+.assessment-part textarea {
+  field-sizing: content; /* raste sa tekstom; stariji browser ostaje na rows */
+  max-height: 45vh;
+}
+
+/* ocene i tezina utakmice u jednom redu */
+.assessment-marks {
+  display: grid;
+  grid-template-columns: 200px 200px minmax(0, 1fr);
+  gap: 18px 24px;
+}
+
+.assessment-part .mark-field input {
+  height: 52px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.form-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.difficulty-choices {
+  display: flex;
+  gap: 8px;
+}
+
+.difficulty-choices .choice {
+  flex: 1;
+}
+
+.difficulty-choices .choice-face {
+  min-height: 52px; /* kao polja za ocenu pored */
+}
+
+.assessment-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 0;
+}
+
+.assessment-summary dt {
+  font-weight: 400;
+}
+
+.assessment-summary dd {
+  margin: 0;
+}
+
+.assessment-mark {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.next-part {
+  justify-self: end;
+}
+
+/* ---------- stavke sa +, 0, − ---------- */
+.rating-list,
+.situations ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rating-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+}
+
+.rating-choices {
+  display: flex;
+  gap: 6px;
+}
+
+.rating-choices .choice-face,
+.rating {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px; /* dovoljno za prst */
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.rating {
+  width: 34px;
+  min-height: 34px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.rating.rating--plus,
+.choice input:checked + .rating--plus {
+  color: #4ade80;
+  border-color: #4ade80;
+  box-shadow: inset 0 0 0 1px #4ade80;
+}
+
+.rating.rating--neutral,
+.choice input:checked + .rating--neutral {
+  color: var(--card-yellow);
+  border-color: var(--card-yellow);
+  box-shadow: inset 0 0 0 1px var(--card-yellow);
+}
+
+.rating.rating--minus,
+.choice input:checked + .rating--minus {
+  color: #ff8a8a;
+  border-color: #ff8a8a;
+  box-shadow: inset 0 0 0 1px #ff8a8a;
+}
+
+/* ---------- situacije po minutima ---------- */
+.situations-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 42px;
+}
+
+.situations h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.situation {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.situation b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* red koji se popunjava: minut, opis, brisanje */
+.situation:has(textarea) {
+  grid-template-columns: 62px minmax(0, 1fr) 40px;
+  align-items: start;
+}
+
+.situation input {
+  height: 48px;
+  padding: 0 4px;
+  text-align: center;
+  appearance: textfield;
+}
+
+.situation input::-webkit-inner-spin-button {
+  display: none;
+}
+
+.situation textarea {
+  min-height: 48px;
+}
+
+.situation-remove {
+  height: 48px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.4rem;
+  color: var(--text-secondary);
+}
+
+.situation-remove:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+/* ---------- cuvanje i slanje: uvek vidljivo na dnu prozora ---------- */
+.assessment-footer {
+  position: sticky;
+  bottom: -18px; /* padding prozora, vidi .button-row u modal.css */
+  margin: auto 0 -18px;
+  padding: 10px 0 18px;
+  background: var(--bg-surface-raised);
+}
+
+.assessment-footer .button-row {
+  position: static;
+  max-width: 420px;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+
+.assessment-footer p {
+  margin: 0 0 8px;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.form-status {
+  color: #4ade80;
+}
+
+.form-status:empty {
+  display: none;
+}
+
+/* ---------- telefon ---------- */
+@media (max-width: 760px) {
+  .assessment-modal {
+    height: 90vh;
+  }
+
+  /* dve ocene jedna pored druge, tezina ispod */
+  .assessment-marks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+
+  .assessment-marks > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  /* tekst stavke iznad dugmadi, da ne bude stisnut pored njih */
+  .rating-list li:has(.rating-choices) {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 0;
+  }
+
+  .assessment-footer .button-row {
+    max-width: none;
+  }
+
+  .assessment-footer p {
+    text-align: left;
+  }
+}

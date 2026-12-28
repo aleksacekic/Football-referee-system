@@ -1,3 +1,4 @@
+import { formatMark } from "./assessment-model.js";
 import { toLocalDateTime } from "./dates.js";
 
 // Pretvara mec sa servera (MatchResponse) u oblik koji koriste view fajlovi.
@@ -111,8 +112,9 @@ const moneyFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 })
 export const formatMoney = (amount) => `${moneyFormat.format(amount)} RSD`;
 
 function toOfficial(official) {
-  const { name, phone, mileage, canEditMileage } = official;
+  const { userId, name, phone, mileage, canEditMileage, assessment, canAssess } = official;
   return {
+    userId,
     role: OFFICIAL_ROLE_LABELS[official.role],
     name,
     phone,
@@ -122,6 +124,8 @@ function toOfficial(official) {
       rate: formatMoney(mileage.ratePerKm),
       amount: formatMoney(mileage.amount),
     },
+    canAssess, // samo delegat, dok ocenu ne posalje
+    assessment: assessment && { mark: formatMark(assessment.mark), submitted: assessment.submitted },
   };
 }
 

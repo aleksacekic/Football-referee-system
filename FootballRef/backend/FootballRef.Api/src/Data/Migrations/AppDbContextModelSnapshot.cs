@@ -23,6 +23,179 @@ namespace FootballRef.Api.src.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FootballRef.Api.Models.Assessment", b =>
+                {
+                    b.Property<int>("MatchId")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_id");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("role");
+
+                    b.Property<int>("AuthorId")
+                        .HasColumnType("integer")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("Difficulty")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("difficulty");
+
+                    b.Property<decimal?>("Mark")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)")
+                        .HasColumnName("mark");
+
+                    b.Property<decimal?>("MarkWithoutError")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)")
+                        .HasColumnName("mark_without_error");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.HasKey("MatchId", "Role")
+                        .HasName("pk_assessments");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_assessments_author_id");
+
+                    b.ToTable("assessments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assessments_difficulty_values", "difficulty IN ('NORMAL', 'DIFFICULT', 'VERY_DIFFICULT')");
+
+                            t.HasCheckConstraint("ck_assessments_mark", "mark BETWEEN 6 AND 10");
+
+                            t.HasCheckConstraint("ck_assessments_mark_without_error", "mark_without_error <= 10 AND mark_without_error > coalesce(mark, 5.9)");
+
+                            t.HasCheckConstraint("ck_assessments_role_values", "role IN ('REFEREE', 'ASSISTANT_1', 'ASSISTANT_2', 'FOURTH_OFFICIAL', 'DELEGATE', 'VAR', 'AVAR')");
+
+                            t.HasCheckConstraint("ck_assessments_submitted", "submitted_at IS NULL OR (mark IS NOT NULL AND difficulty IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("FootballRef.Api.Models.AssessmentNote", b =>
+                {
+                    b.Property<int>("MatchId")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_id");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Section")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("section");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.HasKey("MatchId", "Role", "Section")
+                        .HasName("pk_assessment_notes");
+
+                    b.ToTable("assessment_notes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assessment_notes_role_values", "role IN ('REFEREE', 'ASSISTANT_1', 'ASSISTANT_2', 'FOURTH_OFFICIAL', 'DELEGATE', 'VAR', 'AVAR')");
+
+                            t.HasCheckConstraint("ck_assessment_notes_section_values", "section IN ('GENERAL', 'MATCH_CONTROL', 'DISCIPLINARY_CONTROL', 'PHYSICAL_CONDITION', 'TEAMWORK', 'PERSONALITY', 'FINAL_CONCLUSION', 'POSITIVE_POINTS', 'POINTS_FOR_IMPROVEMENT', 'PERFORMANCE')");
+                        });
+                });
+
+            modelBuilder.Entity("FootballRef.Api.Models.AssessmentRating", b =>
+                {
+                    b.Property<int>("MatchId")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_id");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Criterion")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("criterion");
+
+                    b.Property<string>("Rating")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("rating");
+
+                    b.HasKey("MatchId", "Role", "Criterion")
+                        .HasName("pk_assessment_ratings");
+
+                    b.ToTable("assessment_ratings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assessment_ratings_criterion_values", "criterion IN ('CLOSE_TO_PLAY', 'DIAGONAL_MOVEMENT', 'READY_TO_ACT', 'ENTERS_PENALTY_AREA', 'RESTART_POSITIONING', 'OFFSIDE_DECISIONS', 'ASSISTANT_POSITIONING', 'REFEREE_TEAMWORK', 'NEARBY_FOULS', 'RESTART_CONTROL')");
+
+                            t.HasCheckConstraint("ck_assessment_ratings_rating_values", "rating IN ('PLUS', 'NEUTRAL', 'MINUS')");
+
+                            t.HasCheckConstraint("ck_assessment_ratings_role_values", "role IN ('REFEREE', 'ASSISTANT_1', 'ASSISTANT_2', 'FOURTH_OFFICIAL', 'DELEGATE', 'VAR', 'AVAR')");
+                        });
+                });
+
+            modelBuilder.Entity("FootballRef.Api.Models.AssessmentSituation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("MatchId")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_id");
+
+                    b.Property<int>("Minute")
+                        .HasColumnType("integer")
+                        .HasColumnName("minute");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("section");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assessment_situations");
+
+                    b.HasIndex("MatchId", "Role")
+                        .HasDatabaseName("ix_assessment_situations_match_id_role");
+
+                    b.ToTable("assessment_situations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assessment_situations_minute", "minute BETWEEN 1 AND 130");
+
+                            t.HasCheckConstraint("ck_assessment_situations_role_values", "role IN ('REFEREE', 'ASSISTANT_1', 'ASSISTANT_2', 'FOURTH_OFFICIAL', 'DELEGATE', 'VAR', 'AVAR')");
+
+                            t.HasCheckConstraint("ck_assessment_situations_section_values", "section IN ('GENERAL', 'MATCH_CONTROL', 'DISCIPLINARY_CONTROL', 'PHYSICAL_CONDITION', 'TEAMWORK', 'PERSONALITY', 'FINAL_CONCLUSION', 'POSITIVE_POINTS', 'POINTS_FOR_IMPROVEMENT', 'PERFORMANCE')");
+                        });
+                });
+
             modelBuilder.Entity("FootballRef.Api.Models.Club", b =>
                 {
                     b.Property<int>("Id")
@@ -858,6 +1031,57 @@ namespace FootballRef.Api.src.Data.Migrations
                     b.ToTable("venues", (string)null);
                 });
 
+            modelBuilder.Entity("FootballRef.Api.Models.Assessment", b =>
+                {
+                    b.HasOne("FootballRef.Api.Models.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessments_users_author_id");
+
+                    b.HasOne("FootballRef.Api.Models.MatchOfficial", "Official")
+                        .WithOne("Assessment")
+                        .HasForeignKey("FootballRef.Api.Models.Assessment", "MatchId", "Role")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessments_match_officials_match_id_role");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Official");
+                });
+
+            modelBuilder.Entity("FootballRef.Api.Models.AssessmentNote", b =>
+                {
+                    b.HasOne("FootballRef.Api.Models.Assessment", null)
+                        .WithMany("Notes")
+                        .HasForeignKey("MatchId", "Role")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessment_notes_assessments_match_id_role");
+                });
+
+            modelBuilder.Entity("FootballRef.Api.Models.AssessmentRating", b =>
+                {
+                    b.HasOne("FootballRef.Api.Models.Assessment", null)
+                        .WithMany("Ratings")
+                        .HasForeignKey("MatchId", "Role")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessment_ratings_assessments_match_id_role");
+                });
+
+            modelBuilder.Entity("FootballRef.Api.Models.AssessmentSituation", b =>
+                {
+                    b.HasOne("FootballRef.Api.Models.Assessment", null)
+                        .WithMany("Situations")
+                        .HasForeignKey("MatchId", "Role")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assessment_situations_assessments_match_id_role");
+                });
+
             modelBuilder.Entity("FootballRef.Api.Models.ClubRepresentative", b =>
                 {
                     b.HasOne("FootballRef.Api.Models.Club", "Club")
@@ -1160,6 +1384,15 @@ namespace FootballRef.Api.src.Data.Migrations
                     b.Navigation("Team");
                 });
 
+            modelBuilder.Entity("FootballRef.Api.Models.Assessment", b =>
+                {
+                    b.Navigation("Notes");
+
+                    b.Navigation("Ratings");
+
+                    b.Navigation("Situations");
+                });
+
             modelBuilder.Entity("FootballRef.Api.Models.Club", b =>
                 {
                     b.Navigation("Representatives");
@@ -1190,6 +1423,11 @@ namespace FootballRef.Api.src.Data.Migrations
                     b.Navigation("Officials");
 
                     b.Navigation("Phases");
+                });
+
+            modelBuilder.Entity("FootballRef.Api.Models.MatchOfficial", b =>
+                {
+                    b.Navigation("Assessment");
                 });
 
             modelBuilder.Entity("FootballRef.Api.Models.Member", b =>

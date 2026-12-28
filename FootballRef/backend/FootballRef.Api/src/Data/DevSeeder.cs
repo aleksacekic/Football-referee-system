@@ -195,6 +195,53 @@ public static class DevSeeder
         AddMileage(m2, referee, 156);
         AddMileage(m2, assistant, 148);
 
+        // Poslate ocene na m1; m2 i m3 su bez njih, da delegat moze da ih isproba.
+        m1.Officials.First(o => o.Role == OfficialRole.Referee).Assessment = new Assessment
+        {
+            Author = matchDelegate, Mark = 8.4m, Difficulty = MatchDifficulty.Normal, SubmittedAt = m1.LockedAt!.Value.AddHours(3),
+            Notes =
+            [
+                new() { Section = AssessmentSection.General, Text = "Sunny and warm.\nGrass pitch in good condition.\nThe spectators did not disturb the match.\nAn even match with many chances." },
+                new() { Section = AssessmentSection.MatchControl, Text = "Applied the Laws of the Game consistently. Clear whistle and signals, good tactical approach." },
+                new() { Section = AssessmentSection.DisciplinaryControl, Text = "The match was fair. Calm when showing cards, and the players accepted the decisions." },
+                new() { Section = AssessmentSection.PhysicalCondition, Text = "Well prepared. Moves on a wide diagonal and keeps a good view of play." },
+                new() { Section = AssessmentSection.Teamwork, Text = "Good eye contact with the assistant referees. No conflicting decisions." },
+                new() { Section = AssessmentSection.Personality, Text = "Calm, confident and fair to both teams." },
+                new() { Section = AssessmentSection.FinalConclusion, Text = "Good management of the game and full control of player behaviour." },
+                new() { Section = AssessmentSection.PositivePoints, Text = "Advantage, positioning, communication with the players." },
+                new() { Section = AssessmentSection.PointsForImprovement, Text = "Take a wider position at corner kicks." },
+            ],
+            Situations =
+            [
+                new() { Section = AssessmentSection.MatchControl, Minute = 12, Description = "Good decision to award a foul on away player number 7." },
+                new() { Section = AssessmentSection.MatchControl, Minute = 60, Description = "Good advantage for the home team, which led to a goal." },
+                new() { Section = AssessmentSection.DisciplinaryControl, Minute = 55, Description = "Correct yellow card for home player number 11, for a rough start." },
+                new() { Section = AssessmentSection.PhysicalCondition, Minute = 75, Description = "Followed a fast counter-attack with a sprint and was close to play." },
+            ],
+            Ratings =
+            [
+                new() { Criterion = AssessmentCriterion.CloseToPlay, Rating = Rating.Plus },
+                new() { Criterion = AssessmentCriterion.DiagonalMovement, Rating = Rating.Neutral },
+                new() { Criterion = AssessmentCriterion.ReadyToAct, Rating = Rating.Plus },
+                new() { Criterion = AssessmentCriterion.EntersPenaltyArea, Rating = Rating.Neutral },
+                new() { Criterion = AssessmentCriterion.RestartPositioning, Rating = Rating.Minus },
+            ],
+        };
+        m1.Officials.First(o => o.Role == OfficialRole.Assistant1).Assessment = new Assessment
+        {
+            Author = matchDelegate, Mark = 8.3m, Difficulty = MatchDifficulty.Normal, SubmittedAt = m1.LockedAt!.Value.AddHours(3),
+            Notes = [new() { Section = AssessmentSection.General, Text = "Good teamwork with the referee. Focused, with good use of the \"wait and see\" technique." }],
+            Situations = [new() { Section = AssessmentSection.Performance, Minute = 33, Description = "Well positioned, clearly saw and signalled a hidden foul." }],
+            Ratings =
+            [
+                new() { Criterion = AssessmentCriterion.OffsideDecisions, Rating = Rating.Neutral },
+                new() { Criterion = AssessmentCriterion.AssistantPositioning, Rating = Rating.Neutral },
+                new() { Criterion = AssessmentCriterion.RefereeTeamwork, Rating = Rating.Neutral },
+                new() { Criterion = AssessmentCriterion.NearbyFouls, Rating = Rating.Plus },
+                new() { Criterion = AssessmentCriterion.RestartControl, Rating = Rating.Neutral },
+            ],
+        };
+
         // zakazani
         NewMatch(12, radnicki, dubocica, 7, 15, cair);
         NewMatch(13, pirot, radnicki, 14, 16, pirotStadium);

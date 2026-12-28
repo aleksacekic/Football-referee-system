@@ -23,6 +23,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<MatchEvent> MatchEvents => Set<MatchEvent>();
     public DbSet<MatchPhase> MatchPhases => Set<MatchPhase>();
     public DbSet<MatchDocument> MatchDocuments => Set<MatchDocument>();
+    public DbSet<Assessment> Assessments => Set<Assessment>();
+    public DbSet<AssessmentNote> AssessmentNotes => Set<AssessmentNote>();
+    public DbSet<AssessmentSituation> AssessmentSituations => Set<AssessmentSituation>();
+    public DbSet<AssessmentRating> AssessmentRatings => Set<AssessmentRating>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
     {
@@ -174,6 +178,39 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.StoragePath).HasMaxLength(500);
             e.Property(x => x.UploadedAt).HasDefaultValueSql("now()");
         });
+
+        // ---------- ocene delegata ----------
+        b.Entity<Assessment>(e =>
+        {
+            e.HasKey(x => new { x.MatchId, x.Role });
+            e.HasOne(x => x.Official).WithOne(x => x.Assessment).HasForeignKey<Assessment>(x => new { x.MatchId, x.Role });
+            e.HasOne(x => x.Author).WithMany().HasForeignKey(x => x.AuthorId);
+            e.HasMany(x => x.Notes).WithOne().HasForeignKey(x => new { x.MatchId, x.Role });
+            e.HasMany(x => x.Situations).WithOne().HasForeignKey(x => new { x.MatchId, x.Role });
+            e.HasMany(x => x.Ratings).WithOne().HasForeignKey(x => new { x.MatchId, x.Role });
+            e.Property(x => x.Mark).HasPrecision(3, 1);
+            e.Property(x => x.MarkWithoutError).HasPrecision(3, 1);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_assessments_mark", "mark BETWEEN 6 AND 10");
+                t.HasCheckConstraint("ck_assessments_mark_without_error", "mark_without_error <= 10 AND mark_without_error > coalesce(mark, 5.9)");
+                t.HasCheckConstraint("ck_assessments_submitted", "submitted_at IS NULL OR (mark IS NOT NULL AND difficulty IS NOT NULL)");
+            });
+        });
+
+        b.Entity<AssessmentNote>(e =>
+        {
+            e.HasKey(x => new { x.MatchId, x.Role, x.Section });
+            e.Property(x => x.Text).HasMaxLength(4000);
+        });
+
+        b.Entity<AssessmentSituation>(e =>
+        {
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.ToTable(t => t.HasCheckConstraint("ck_assessment_situations_minute", "minute BETWEEN 1 AND 130"));
+        });
+
+        b.Entity<AssessmentRating>().HasKey(x => new { x.MatchId, x.Role, x.Criterion });
 
         EnumMapping.Apply(b);
 

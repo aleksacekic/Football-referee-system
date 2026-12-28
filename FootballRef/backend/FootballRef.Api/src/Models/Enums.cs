@@ -25,3 +25,20 @@ public enum EventPhase { BeforeMatch, FirstHalf, SecondHalf, AfterMatch }
 public enum HalfType { FirstHalf, SecondHalf }
 
 public enum DocumentType { Mup }
+
+// Delovi delegatovog izvestaja, stavke koje se ocenjuju i ocena stavke; vidi AssessmentRules.
+public enum AssessmentSection
+{
+    General, MatchControl, DisciplinaryControl, PhysicalCondition, Teamwork, Personality, FinalConclusion, PositivePoints,
+    PointsForImprovement, Performance,
+}
+
+public enum AssessmentCriterion
+{
+    CloseToPlay, DiagonalMovement, ReadyToAct, EntersPenaltyArea, RestartPositioning, // glavni sudija
+    OffsideDecisions, AssistantPositioning, RefereeTeamwork, NearbyFouls, RestartControl, // pomocni sudija
+}
+
+public enum MatchDifficulty { Normal, Difficult, VeryDifficult }
+
+public enum Rating { Plus, Neutral, Minus }

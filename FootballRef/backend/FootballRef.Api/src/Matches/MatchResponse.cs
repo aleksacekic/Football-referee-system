@@ -5,9 +5,10 @@ using FootballRef.Api.Models;
 namespace FootballRef.Api.Matches;
 
 // Phone: null ako ga nema, ako gledalac ne sme da ga vidi ili je to on sam.
-// Mileage: null ako nije upisan ili gledalac ne sme da ga vidi.
+// Mileage, Assessment: null ako nisu upisani ili gledalac ne sme da ih vidi.
 public record OfficialResponse(
-    int UserId, OfficialRole Role, string Name, string? Phone, MileageResponse? Mileage, bool CanEditMileage);
+    int UserId, OfficialRole Role, string Name, string? Phone, MileageResponse? Mileage, bool CanEditMileage,
+    AssessmentSummaryResponse? Assessment, bool CanAssess);
 
 public record PhaseResponse(HalfType Phase, DateTime StartedAt, DateTime? EndedAt, int? AddedMinutes, Score? Score);
 
@@ -53,7 +54,11 @@ public record MatchResponse(
                 .Select(o => new OfficialResponse(o.UserId, o.Role, $"{o.User.FirstName} {o.User.LastName}",
                     canSeePhones && o.UserId != userId ? o.User.Phone : null,
                     MatchAccess.CanSeePrivate(o.UserId, user) ? Mileage.From(o) : null,
-                    MatchAccess.CanEditMileage(match, o, user))).ToList(),
+                    MatchAccess.CanEditMileage(match, o, user),
+                    o.Assessment is { } assessment && MatchAccess.CanSeeAssessment(match, o, user)
+                        ? new AssessmentSummaryResponse(assessment.Mark, assessment.SubmittedAt is not null)
+                        : null,
+                    MatchAccess.CanAssess(match, o, user))).ToList(),
             match.Phases.OrderBy(p => p.Phase)
                 .Select(p => new PhaseResponse(p.Phase, p.StartedAt, p.EndedAt, p.AddedMinutes,
                     p.EndedAt is null ? null : MatchRules.GetScore(match, p.Phase == HalfType.FirstHalf ? EventPhase.FirstHalf : EventPhase.SecondHalf)))

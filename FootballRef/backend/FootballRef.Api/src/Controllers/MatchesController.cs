@@ -247,6 +247,7 @@ public class MatchesController(AppDbContext db) : ControllerBase
         .Include(m => m.AwayTeam).ThenInclude(t => t.Club)
         .Include(m => m.Venue)
         .Include(m => m.Officials).ThenInclude(o => o.User)
+        .Include(m => m.Officials).ThenInclude(o => o.Assessment)
         .Include(m => m.Lineup).ThenInclude(x => x.Member)
         .Include(m => m.Events)
         .Include(m => m.Phases)

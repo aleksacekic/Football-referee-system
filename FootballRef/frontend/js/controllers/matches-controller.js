@@ -21,6 +21,7 @@ import {
   runGameStep,
   saveMileage,
 } from "../models/matches-model.js";
+import { loadAssessment, saveAssessment } from "../models/assessment-model.js";
 import { loadStatistics } from "../models/statistics-model.js";
 import { loadProfile } from "../models/user-model.js";
 import { getCurrentUser } from "../services/auth-service.js";
@@ -57,10 +58,9 @@ const getCalendarEvents = () => [...matches.map(toCalendarEvent), ...unavailabil
 async function loadAndRenderMatches() {
   const [loadedMatches, statistics] = await Promise.all([loadMatches(), loadStatistics()]);
   matches = loadedMatches;
-  const callbacks = { onGameStep: handleGameStep, onSaveMileage: handleSaveMileage };
   renderStatistics(statistics, { showAll: getCurrentUser().role === "ADMIN" });
-  renderPastMatches(matches, callbacks);
-  renderScheduledMatches(matches, callbacks);
+  renderPastMatches(matches, detailsCallbacks);
+  renderScheduledMatches(matches, detailsCallbacks);
   renderDashboardPanel();
   // Mecevi stizu poredjani po vremenu, pa je prvi neodigran od danas ujedno i sledeci.
   renderNextMatch(matches.find((m) => m.status !== "PLAYED" && m.date >= todayIso()), "#next-match");
@@ -95,6 +95,21 @@ async function handleSaveMileage(matchId, kilometers) {
   return updated;
 }
 
+// Nacrt ili slanje ocene. Vraca osvezen mec, jer ocena stoji i uz ime sudije.
+async function handleSaveAssessment(matchId, userId, assessment, submit) {
+  await saveAssessment(matchId, userId, assessment, submit);
+  await refreshAllViews();
+  return matches.find((m) => m.id === matchId);
+}
+
+// Sta detalji meca mogu da traze, i u modalu i u tabovima; vidi createMatchDetails.
+const detailsCallbacks = {
+  onGameStep: handleGameStep,
+  onSaveMileage: handleSaveMileage,
+  onLoadAssessment: loadAssessment,
+  onSaveAssessment: handleSaveAssessment,
+};
+
 // Upis, izmena i brisanje akcija jednog meca; svaka vraca osvezen mec.
 function getEventActions(matchId) {
   const thenRefresh = (request) => async (...args) => {
@@ -112,11 +127,7 @@ function getEventActions(matchId) {
 async function openMatchModal(matchId) {
   try {
     const details = await loadMatchDetails(matchId);
-    showMatchDetailsModal(details, {
-      eventActions: getEventActions(details.id),
-      onGameStep: handleGameStep,
-      onSaveMileage: handleSaveMileage,
-    });
+    showMatchDetailsModal(details, getEventActions(details.id), detailsCallbacks);
   } catch (error) {
     showPageError(error.message);
   }
