@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using FootballRef.Api.Data;
 using FootballRef.Api.Models;
@@ -12,7 +14,9 @@ namespace FootballRef.Api.Auth;
 
 public static class AuthSetup
 {
-    public const string LoginRateLimit = "login";
+    public const string PasswordRateLimit = "password";
+
+    private const string PasswordStampClaim = "password_stamp";
 
     public static void AddAppAuth(this IServiceCollection services, IHostEnvironment environment)
     {
@@ -39,11 +43,11 @@ public static class AuthSetup
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-        // Najvise 10 pokusaja prijave u minutu po adresi.
+        // Najvise 10 pokusaja lozinke u minutu po adresi (prijava i promena lozinke).
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(LoginRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+            options.AddPolicy(PasswordRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
         });
@@ -53,11 +57,16 @@ public static class AuthSetup
         [
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new Claim(PasswordStampClaim, GetPasswordStamp(user)),
         ],
         CookieAuthenticationDefaults.AuthenticationScheme));
 
     public static int GetUserId(this ClaimsPrincipal principal) =>
         int.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    // Otisak hesa lozinke. Menja se sa lozinkom, pa prijave sa starom lozinkom prestaju da vaze.
+    private static string GetPasswordStamp(User user) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(user.PasswordHash)))[..16];
 
     private static Task SetStatus(HttpResponse response, int status)
     {
@@ -65,14 +74,16 @@ public static class AuthSetup
         return Task.CompletedTask;
     }
 
-    // Deaktiviran nalog ili promenjena uloga vaze odmah, ne tek kad kolacic istekne.
+    // Deaktiviran nalog, promenjena uloga ili lozinka vaze odmah, ne tek kad kolacic istekne.
     private static async Task ValidateUserAsync(CookieValidatePrincipalContext context)
     {
         var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
         var id = context.Principal!.GetUserId();
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
 
-        if (user is { IsActive: true } && context.Principal!.IsInRole(user.Role.ToString())) return;
+        if (user is { IsActive: true }
+            && context.Principal!.IsInRole(user.Role.ToString())
+            && context.Principal!.HasClaim(PasswordStampClaim, GetPasswordStamp(user))) return;
 
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync();

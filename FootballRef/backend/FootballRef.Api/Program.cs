@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using FootballRef.Api.Auth;
 using FootballRef.Api.Data;
@@ -7,8 +8,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    // Greske po poljima (errors) nose ista imena kao polja u zahtevu: firstName, a ne FirstName.
+    options.JsonSerializerOptions.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
     options.JsonSerializerOptions.Converters.Add(
-        new JsonStringEnumConverter(new UpperSnakeNamingPolicy(), allowIntegerValues: false)));
+        new JsonStringEnumConverter(new UpperSnakeNamingPolicy(), allowIntegerValues: false));
+});
 builder.Services.AddAppAuth(builder.Environment);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")

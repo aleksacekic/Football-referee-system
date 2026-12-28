@@ -122,21 +122,6 @@ body {
   transform: translateY(1px) scale(0.99);
 }
 
-.forgot-wrapper {
-  margin-top: 0.8rem;
-  text-align: center;
-}
-
-.forgot-link {
-  font-size: 0.9rem;
-  color: var(--accent-primary);
-  text-decoration: none;
-}
-
-.forgot-link:hover {
-  text-decoration: underline;
-}
-
 @media (max-width: 480px) {
   .login-card {
     padding: 2rem 1.5rem;

@@ -8,8 +8,6 @@ namespace FootballRef.Api.Data;
 // Radi samo u Development okruzenju i samo nad praznom bazom.
 public static class DevSeeder
 {
-    private static readonly TimeZoneInfo Belgrade = TimeZoneInfo.FindSystemTimeZoneById("Europe/Belgrade");
-
     private sealed record Squad(Team Team, List<Member> Starters, List<Member> Bench, List<Member> Staff);
 
     // Vraca false ako baza vec ima podatke (tada nista ne menja).
@@ -19,7 +17,7 @@ public static class DevSeeder
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Belgrade));
+        var today = LocalTime.Today;
 
         // ---------- nalozi ----------
         var hasher = new PasswordHasher<User>();
@@ -108,13 +106,12 @@ public static class DevSeeder
         // ---------- mecevi ----------
         Match NewMatch(int round, Squad home, Squad away, int daysFromToday, int hour, Venue venue, bool withAssistant = true)
         {
-            var local = today.AddDays(daysFromToday).ToDateTime(new TimeOnly(hour, 0));
             var match = new Match
             {
                 Competition = competition, Round = round,
                 HomeTeam = home.Team, AwayTeam = away.Team,
                 HomeTeamId = home.Team.Id, AwayTeamId = away.Team.Id,
-                KickoffAt = TimeZoneInfo.ConvertTimeToUtc(local, Belgrade),
+                KickoffAt = LocalTime.ToUtc(today.AddDays(daysFromToday), new TimeOnly(hour, 0)),
                 Venue = venue, CreatedBy = admin,
             };
             match.Officials.Add(new MatchOfficial { Role = OfficialRole.Referee, User = referee });

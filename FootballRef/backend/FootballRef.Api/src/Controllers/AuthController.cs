@@ -31,7 +31,7 @@ public class AuthController(AppDbContext db, IPasswordHasher<User> hasher) : Con
         new PasswordHasher<User>().HashPassword(null!, Guid.NewGuid().ToString());
 
     [AllowAnonymous]
-    [EnableRateLimiting(AuthSetup.LoginRateLimit)]
+    [EnableRateLimiting(AuthSetup.PasswordRateLimit)]
     [HttpPost("login")]
     public async Task<ActionResult<CurrentUserResponse>> Login(LoginRequest request)
     {

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Football referee — Profile</title>
     <link rel="stylesheet" href="/styles/pages/variables.css" />
+    <link rel="stylesheet" href="/styles/pages/modal.css" />
     <link rel="stylesheet" href="/styles/pages/profile.css" />
     <link rel="icon" href="/assets/images/whistle.png" type="image/x-icon" />
   </head>
@@ -15,77 +16,99 @@
         <a id="logoutLink" class="danger-link" href="/">Logout</a>
       </nav>
 
-      <!-- PROFILE HEADER -->
-      <section class="card profile-header">
-        <img id="profileAvatar" src="/assets/images/avatar-placeholder.jpg" alt="" />
-        <div class="profile-meta">
-          <h2 id="profileName"></h2>
-          <p id="profileEmail"></p>
-        </div>
-      </section>
-
-      <form id="profileForm" novalidate>
-        <!-- PERSONAL INFO -->
-        <fieldset class="card">
-          <h3>Personal information</h3>
-          <div class="form-grid">
-            <div class="field">
-              <label for="firstName">First name</label>
-              <input id="firstName" name="firstName" type="text" />
-            </div>
-            <div class="field">
-              <label for="lastName">Last name</label>
-              <input id="lastName" name="lastName" type="text" />
-            </div>
-            <div class="field">
-              <label for="email">Email</label>
-              <input id="email" name="email" type="email" />
-            </div>
-            <div class="field">
-              <label for="phone">Phone</label>
-              <input id="phone" name="phone" type="tel" />
-            </div>
+      <!-- Prikazuje ga profile-controller.js kad stignu podaci sa servera -->
+      <main id="profileContent" hidden>
+        <!-- PROFILE HEADER -->
+        <section class="card profile-header">
+          <img src="/assets/images/avatar-placeholder.jpg" alt="" />
+          <div class="profile-meta">
+            <h2 id="profileName"></h2>
+            <p id="profileEmail"></p>
           </div>
-        </fieldset>
+        </section>
+
+        <!-- PERSONAL INFO -->
+        <section class="card">
+          <h3>Personal information</h3>
+          <form id="profileForm" method="post" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="firstName">First name</label>
+                <input id="firstName" name="firstName" type="text" autocomplete="given-name" />
+              </div>
+              <div class="field">
+                <label for="lastName">Last name</label>
+                <input id="lastName" name="lastName" type="text" autocomplete="family-name" />
+              </div>
+              <div class="field">
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" />
+              </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" aria-describedby="emailHint" disabled />
+                <p class="hint" id="emailHint">Only an administrator can change it.</p>
+              </div>
+            </div>
+            <footer class="form-actions">
+              <span class="form-message" role="status"></span>
+              <button type="button" class="btn ghost" id="cancelProfile">Cancel</button>
+              <button type="submit" class="btn primary">Save changes</button>
+            </footer>
+          </form>
+        </section>
 
         <!-- INACTIVITY (samo sudije) -->
-        <fieldset class="card subtle" id="inactivitySection">
+        <section class="card subtle" id="unavailabilitySection" hidden>
           <h3>Planned inactivity</h3>
-          <div class="form-grid">
-            <div class="field">
-              <label for="inactivityFrom">From</label>
-              <input id="inactivityFrom" name="inactivityFrom" type="date" />
+          <ul class="period-list" id="unavailabilityList"></ul>
+          <form id="unavailabilityForm" method="post" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="dateFrom">From</label>
+                <input id="dateFrom" name="dateFrom" type="date" />
+              </div>
+              <div class="field">
+                <label for="dateTo">To</label>
+                <input id="dateTo" name="dateTo" type="date" />
+              </div>
+              <div class="field full">
+                <label for="reason">Reason (optional)</label>
+                <input id="reason" name="reason" type="text" />
+              </div>
             </div>
-            <div class="field">
-              <label for="inactivityTo">To</label>
-              <input id="inactivityTo" name="inactivityTo" type="date" />
+            <footer class="form-actions">
+              <span class="form-message" role="status"></span>
+              <button type="submit" class="btn primary">Add inactivity</button>
+            </footer>
+          </form>
+        </section>
+
+        <!-- PASSWORD -->
+        <section class="card">
+          <h3>Change password</h3>
+          <form id="passwordForm" method="post" novalidate>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="currentPassword">Current password</label>
+                <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" />
+              </div>
+              <div class="field">
+                <label for="newPassword">New password (at least 10 characters)</label>
+                <input id="newPassword" name="newPassword" type="password" autocomplete="new-password" />
+              </div>
+              <div class="field">
+                <label for="repeatPassword">Repeat new password</label>
+                <input id="repeatPassword" name="repeatPassword" type="password" autocomplete="new-password" />
+              </div>
             </div>
-            <div class="field full">
-              <label for="inactivityReason">Reason</label>
-              <input id="inactivityReason" name="inactivityReason" type="text" />
-            </div>
-          </div>
-        </fieldset>
-
-        <footer class="page-actions">
-          <span class="form-message" role="status"></span>
-          <button type="button" class="btn ghost" id="cancelProfile">Cancel</button>
-          <button type="submit" class="btn primary">Save changes</button>
-        </footer>
-      </form>
-
-      <!-- Ovo moze da radi tek sa backendom -->
-      <section class="card">
-        <h3>Security</h3>
-        <button class="btn secondary" disabled>Change password</button>
-        <p class="hint">Available once accounts are handled by the server.</p>
-      </section>
-
-      <section class="card danger">
-        <h3>Danger zone</h3>
-        <button class="btn danger-btn" disabled>Request account deletion</button>
-        <p class="hint">Available once accounts are handled by the server.</p>
-      </section>
+            <footer class="form-actions">
+              <span class="form-message" role="status"></span>
+              <button type="submit" class="btn primary">Change password</button>
+            </footer>
+          </form>
+        </section>
+      </main>
     </div>
 
     <script type="module" src="/js/profile-main.js"></script>

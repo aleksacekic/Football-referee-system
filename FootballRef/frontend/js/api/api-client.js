@@ -1,9 +1,11 @@
 // Jedino mesto odakle se zove server. Greske su uvek ApiError, sa porukom
 // koja moze da se prikaze korisniku; status 0 znaci da server nije dostupan.
+// fields: { imePolja: poruka } kad server odbije pojedina polja forme.
 export class ApiError extends Error {
-  constructor(status, detail) {
-    super(detail ?? DEFAULT_MESSAGES[status] ?? "Something went wrong. Try again.");
+  constructor(status, detail, fields = {}) {
+    super(detail ?? Object.values(fields)[0] ?? DEFAULT_MESSAGES[status] ?? "Something went wrong. Try again.");
     this.status = status;
+    this.fields = fields;
   }
 }
 
@@ -11,6 +13,7 @@ const DEFAULT_MESSAGES = {
   0: "The server is not available. Try again later.",
   403: "You are not allowed to do this.",
   404: "Not found.",
+  429: "Too many attempts. Try again in a minute.",
 };
 
 export async function apiFetch(path, { method = "GET", body } = {}) {
@@ -34,5 +37,8 @@ export async function apiFetch(path, { method = "GET", body } = {}) {
   if (response.status === 401 && !path.startsWith("/auth/")) location.replace("/");
 
   const problem = await response.json().catch(() => null);
-  throw new ApiError(response.status, problem?.detail);
+  const fields = Object.fromEntries(
+    Object.entries(problem?.errors ?? {}).map(([name, messages]) => [name, messages[0]])
+  );
+  throw new ApiError(response.status, problem?.detail, fields);
 }

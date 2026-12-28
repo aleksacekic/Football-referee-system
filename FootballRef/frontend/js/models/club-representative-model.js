@@ -4,13 +4,15 @@ import { leagues } from "../api/domain/leagues.js";
 import { buildLeagueStandings } from "../api/views/build-league-standings.js";
 import { getRecentMatchesForTeam } from "../api/views/get-recent-matches-for-team.js";
 import { getScheduledMatchesForTeam } from "../api/views/get-scheduled-matches-for-team.js";
-import { loadCurrentUserProfile } from "./user-model.js";
+import { users } from "../api/domain/users.js";
+import { getCurrentUser } from "../services/auth-service.js";
 
 const involves = (match, teamId) => match.homeTeamId === teamId || match.awayTeamId === teamId;
 
 // Sve sto treba stranici kluba. null = nalog nije povezan ni sa jednim timom.
 export function loadClubDashboard() {
-  const team = teams.find((t) => t.id === loadCurrentUserProfile()?.teamId);
+  const account = users.find((u) => u.id === getCurrentUser().id);
+  const team = teams.find((t) => t.id === account?.teamId);
   if (!team) return null;
 
   return {
